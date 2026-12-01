@@ -1,0 +1,24 @@
+# Shaxsiy ma'lumotlar: yuz rasmlari, kamera rasmlari, hisobotlar, baza
+faces/
+unknown/
+alerts/
+screenshots/
+reports/
+data/
+
+# Avtomatik yuklab olinadigan modellar (vision.py o'zi yuklaydi)
+models/
+*.pt
+
+# Alohida loyiha
+kamera/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Tizim fayllari
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,2094 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task Vision</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool: a shop or office analytics console used all day
+   IDEA a precision instrument: dark control rail on the left, aluminium readout panels on the right
+   PICTURE the live camera frame (dashboard preview and full camera page) plus the time chart beside it
+   COLOUR aluminium ground, black ink, orange pointer; blue = erkak, pink = ayol, green/violet = kirdi/chiqdi
+   TYPE Geist 700 for figures + Geist for text
+   LAYOUT laptop: 232px dark sidebar, content grid of panels; phone: top scrolling tab rail, one column */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#ececee);--mut:light-dark(#5b5f66,#9a9ea6);--card:light-dark(#f7f7f8,#1d1f22);--line:light-dark(#cfd1d5,#2e3136);--acc:#ff4f00;--m:#2f6bff;--f:#e0358a;--red:#e5161d;--vf:#0b0c0d;--rail:#141517;--railink:#c9ccd1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{background:var(--bg);margin:0}
+body{color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{background:var(--rail);color:var(--railink);padding:20px 12px;padding-left:max(12px,env(safe-area-inset-left,0px));position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:20px;letter-spacing:-.02em;padding:4px 10px 18px}
+.brand i{width:22px;height:22px;border-radius:6px;background:var(--acc);display:inline-block;position:relative}
+.brand i::after{content:"";position:absolute;inset:6px;border:2px solid #fff;border-radius:50%}
+.nav{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--railink);font:inherit;font-size:15px;cursor:pointer;text-align:left}
+.nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav:hover{background:#22252a;color:#fff}
+.nav[aria-current=page]{background:#fff;color:#111214;font-weight:500}
+.nav:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.sidefoot{margin-top:auto;padding:14px 12px 4px;font-size:13px;color:#8d9198;border-top:1px solid #2a2d32}
+.sidefoot b{color:#fff;font-weight:500}
+.ldot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5b5f66;margin-right:8px}
+.ldot.on{background:#12a150;box-shadow:0 0 0 3px rgba(18,161,80,.25)}
+.main{padding:clamp(16px,2.4vw,32px);padding-right:max(clamp(16px,2.4vw,32px),env(safe-area-inset-right,0px));min-width:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-bottom:20px}
+.top h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.topr{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#status{margin:0;color:var(--mut);font-size:14px;max-width:52ch}
+#status.ok{color:var(--ink)}#status.ok::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px}
+#status.err{color:var(--red);font-weight:500}
+@media(max-width:899px){.shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky;top:0;z-index:5;height:auto;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;padding:8px max(12px,env(safe-area-inset-left,0px));gap:4px;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+  .brand{padding:0 10px 0 4px;font-size:17px;flex:none}.brand span{display:none}
+  .nav{width:auto;flex:none;min-height:38px;font-size:14px;padding:0 12px;gap:8px}.sidefoot{display:none}}
+h2{font-size:17px;margin:0;font-weight:700}
+.sub{font-size:14px;color:var(--mut);margin:2px 0 12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.link{border:0;background:none;color:var(--acc);font:inherit;font-size:14px;font-weight:500;cursor:pointer;padding:4px 0;min-height:0}
+.link:hover{text-decoration:underline}
+.grid{display:grid;gap:16px;margin-top:16px}
+.g-2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g-3{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g-21{grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){.g-21{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr));gap:1px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.kpi{background:var(--card);padding:14px 16px;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
+.kpi .k{font-size:14px;color:var(--mut)}
+.kpi .v{font-size:clamp(28px,3vw,38px);font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .s{font-size:13px;color:var(--mut)}
+.pvbox{position:relative;background:var(--vf);border-radius:10px;overflow:hidden;aspect-ratio:4/3}
+.pvbox canvas{width:100%;height:100%;object-fit:contain;display:block}
+.pvempty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#a4a8ae;font-size:14px;padding:20px}
+/* kamera sahifasi */
+.app{display:grid;gap:20px}
+@media(min-width:1100px){.app{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}.view{position:sticky;top:16px}
+  .app.size-s{grid-template-columns:minmax(0,.9fr) minmax(0,1fr)}
+  .app.size-l{grid-template-columns:minmax(0,1fr)}.app.size-l .view{position:static}
+  .app.size-l aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.app.size-l aside>*{margin-top:0}}
+@media(max-width:1099px){.app.size-s .vf{max-height:38svh}.app.size-l .vf{max-height:85svh}}
+aside>*+*{margin-top:16px}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.modes button{min-height:40px;border:0;background:transparent;font-size:15px;padding:0 8px}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.vf{position:relative;background:var(--vf);border-radius:14px;overflow:hidden;aspect-ratio:4/3;width:100%}
+@media(max-width:600px){.vf{aspect-ratio:3/4;max-height:62svh}}
+.vf canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.vf.draw canvas{cursor:crosshair;touch-action:none}
+.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#d7d9dc;padding:24px;gap:6px}
+.empty b{font-size:20px;color:#fff}.empty span{font-size:14px;color:#a4a8ae;max-width:32ch;margin:0 auto}
+.vf:fullscreen{aspect-ratio:auto;max-height:none;border-radius:0;width:100vw;height:100vh}
+.vf:-webkit-full-screen{aspect-ratio:auto;max-height:none;border-radius:0;width:100vw;height:100vh}
+.vf .exitfs{position:absolute;top:12px;right:12px;z-index:2;min-height:40px;font-size:14px;background:rgba(0,0,0,.6);color:#fff;border-color:transparent}
+.vf:not(:fullscreen) .exitfs{display:none}
+.hint{font-size:14px;color:var(--mut);margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint button{min-height:34px;font-size:14px;padding:0 12px}
+.bar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.bar2+.bar2{margin-top:10px}
+.bar2 .sp{margin-left:auto}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{min-height:34px;border:0;background:transparent;font-size:14px;padding:0 14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ctrls>*{flex:1 1 140px}
+button,.btn{font:inherit;font-size:16px;font-weight:500;min-height:46px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover,.btn:hover{border-color:var(--ink)}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:active,.btn:active{transform:translateY(1px)}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.pri:hover{border-color:#c43c00}
+.pri.stop{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+.danger{color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stat{background:var(--card);padding:14px 16px}
+.stat .k{font-size:14px;color:var(--mut)}
+.stat .v{font-size:clamp(32px,4vw,44px);font-weight:700;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat .s{font-size:14px;color:var(--mut)}
+.stat.alarm{background:var(--red);color:#fff}.stat.alarm .k,.stat.alarm .s{color:#fff}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+label.l{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}
+input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 160px}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.note.err{color:var(--red)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li small{color:var(--mut);font-size:13px}
+li button,td button{min-height:34px;font-size:14px;padding:0 12px}
+.scroll{overflow-x:auto;max-height:420px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mut);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.t,td.n{font-variant-numeric:tabular-nums}td.n{text-align:right}th.n{text-align:right}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.foot>*{flex:1 1 150px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.modes{grid-template-columns:repeat(2,minmax(0,1fr))}.modes button{font-size:14px}}
+.zchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:2px 4px 2px 12px;color:var(--ink)}
+.zchip button{min-height:28px;padding:0 10px;border-radius:999px;font-size:13px}
+.zform{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
+.zform input{min-height:40px;flex:1 1 160px}
+.zform button{min-height:40px;font-size:14px}
+.chk{display:inline-flex;align-items:center;gap:8px;color:var(--ink);cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+/* grafiklar */
+.chart{min-height:200px;position:relative}
+.chart svg{display:block;overflow:visible}
+.chart svg text{font:13px Geist,system-ui,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.chart svg text.end{fill:var(--ink);font-weight:600}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .hit{fill:transparent}
+.chart .hit:hover{fill:color-mix(in srgb,var(--ink) 6%,transparent)}
+.cempty{display:grid;place-items:center;min-height:200px;border:1px dashed var(--line);border-radius:10px;color:var(--mut);font-size:14px;text-align:center;padding:16px}
+.share{display:flex;gap:2px;height:44px;border-radius:6px;overflow:hidden}
+.share>div{min-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.legend b{color:var(--ink);font-variant-numeric:tabular-nums}
+.big{font-size:clamp(30px,4vw,42px);font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:16px 0 0;overflow-wrap:anywhere}
+.big small{font-size:15px;font-weight:500;color:var(--mut);letter-spacing:0;margin-left:8px}
+.hbars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:8px 12px;align-items:center;font-size:14px}
+.hbars .lab{color:var(--mut)}
+.hbars .val{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.hbars .track{height:18px;display:flex;gap:2px}
+.hbars .bar{height:100%;background:var(--ink);border-radius:0 4px 4px 0}
+.hbars .track .bar+.bar{border-radius:0}
+.hbars .track .bar:last-child{border-radius:0 4px 4px 0}
+.zbars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content max-content;gap:8px 12px;align-items:center;font-size:14px}
+.zbars .h{color:var(--mut);font-size:13px}
+.zbars .lab{font-weight:500;overflow-wrap:anywhere}
+.zbars .val,.zbars .tm{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.zbars .val{font-weight:600}.zbars .tm{color:var(--mut)}
+.zbars .track{height:18px}.zbars .bar{height:100%;background:var(--ink);border-radius:0 4px 4px 0}
+.heatfig canvas{width:100%;display:block;border-radius:8px}
+.heatkey{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-top:10px}
+.heatkey span.g{flex:0 0 120px;height:10px;border-radius:2px;background:linear-gradient(90deg,rgba(255,79,0,.08),#ff4f00)}
+.summary p{margin:0 0 10px;max-width:72ch}
+.summary b{font-weight:600}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.clip{border:1px solid var(--line);border-radius:10px;padding:8px;font-size:14px}
+.clip video{width:100%;border-radius:6px;background:#000;display:block;margin-bottom:6px}
+.clip .row{justify-content:space-between;align-items:center}
+.clip button{min-height:34px;font-size:13px;padding:0 10px}
+.sel{font:inherit;font-size:15px;min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.qin{width:64px;font:inherit;font-size:14px;min-height:34px;padding:0 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right}
+.toast{position:fixed;right:16px;bottom:16px;z-index:20;background:var(--red);color:#fff;padding:12px 16px;border-radius:10px;font-weight:500;max-width:min(420px,90vw)}
+.up{color:#12a150}.down{color:var(--red)}
+@media print{.side,.topr,.foot,#tip,.toast{display:none!important}.shell{display:block}.main{padding:0}.page:not(#p-hisobot){display:none!important}.panel{break-inside:avoid}body{background:#fff}}
+.auth{position:fixed;inset:0;z-index:30;background:color-mix(in srgb,var(--rail) 70%,transparent);display:grid;place-items:center;padding:16px}
+.authbox{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(420px,100%)}
+input[type=password],input[type=number],input[type=date]{font:inherit;font-size:16px;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.iconbtn{min-height:40px;width:40px;padding:0}.iconbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.sidelink{color:#c9ccd1;font-size:13px}
+.aiout{white-space:pre-wrap;margin-top:14px;line-height:1.6;max-width:80ch}
+.remote p{margin:0 0 6px}.remote code,.note code,#posInfo code{font-size:13px;background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 6px;border-radius:4px;overflow-wrap:anywhere}
+body[data-role=kuzatuvchi] .needw,body[data-role=kuzatuvchi] [data-zdel],body[data-role=kuzatuvchi] .qin,body[data-role=kuzatuvchi] #known button,body[data-role=kuzatuvchi] #btnReset,body[data-role=kuzatuvchi] #btnClearKnown,body[data-role=kuzatuvchi] #btnClearZones,body[data-role=kuzatuvchi] #btnClearHist,body[data-role=kuzatuvchi] #btnNewZone,body[data-role=kuzatuvchi] #addForm{display:none!important}
+body:not(.srv) .needsrv,body:not(.srv) .needadmin,body[data-role]:not([data-role=admin]) .needadmin{display:none!important}
+#tip{position:fixed;z-index:10;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:8px;white-space:nowrap}
+.setrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:12px 0;border-top:1px solid var(--line)}
+.setrow:first-of-type{border-top:0}
+.setrow p{margin:2px 0 0;font-size:14px;color:var(--mut);max-width:56ch}
+</style>
+
+<div class="shell">
+  <nav class="side" aria-label="Bo'limlar">
+    <div class="brand"><i></i><span>Task Vision</span></div>
+    <button class="nav" data-page="panel"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Boshqaruv paneli</button>
+    <button class="nav" data-page="kamera"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h3l1.5-2h6l1.5 2h3A1.5 1.5 0 0 1 21 7.5v11A1.5 1.5 0 0 1 19.5 20h-15A1.5 1.5 0 0 1 3 18.5z"/><circle cx="12" cy="13" r="3.5"/></svg>Jonli kamera</button>
+    <button class="nav" data-page="analitika"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analitika</button>
+    <button class="nav" data-page="tarix"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/></svg>Tarix</button>
+    <button class="nav" data-page="savdo"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg>Savdo</button>
+    <button class="nav" data-page="filiallar"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5M5 9v11h14V9M10 20v-5h4v5"/></svg>Filiallar</button>
+    <button class="nav" data-page="zonalar"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1" stroke-dasharray="3 2"/><rect x="13" y="13" width="8" height="8" rx="1"/><path d="M13 7h4a2 2 0 0 1 2 2v2"/></svg>Zonalar</button>
+    <button class="nav" data-page="odamlar"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.4.2 4 1.8 4.5 4.5"/></svg>Odamlar</button>
+    <button class="nav" data-page="xodimlar"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18M11 12v2h2v-2"/></svg>Xodimlar</button>
+    <button class="nav" data-page="hodisalar"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Hodisalar</button>
+    <button class="nav" data-page="hisobot"><svg viewBox="0 0 24 24"><path d="M6 2.5h8l4.5 4.5v14.5h-12.5z"/><path d="M14 2.5V7h4.5M9 12h6M9 16h6"/></svg>Hisobot</button>
+    <button class="nav" data-page="sozlamalar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Sozlamalar</button>
+    <div class="sidefoot"><div><span class="ldot" id="ldot"></span><b id="liveTxt">Kamera o'chiq</b></div><div id="sideInfo" style="margin-top:6px">Modellar yuklanmoqda…</div>
+      <div id="userBox" hidden style="margin-top:10px"><span id="userInfo"></span> · <button class="link sidelink" id="btnLogout">Chiqish</button></div>
+      <button class="link sidelink" id="btnGuide" style="margin-top:6px">Qo'llanma</button></div>
+  </nav>
+
+  <main class="main">
+    <header class="top">
+      <h1 id="pageTitle">Boshqaruv paneli</h1>
+      <div class="topr"><p id="status">Modellar yuklanmoqda…</p>
+        <select class="sel" data-lang aria-label="Til / Язык / Language"><option value="uz">O'zbek</option><option value="ru">Русский</option><option value="en">English</option></select>
+        <button type="button" class="iconbtn" id="btnTheme" aria-label="Kun / tun rejimi" title="Kun / tun rejimi"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button><button id="btnLiveTop" class="pri" disabled>Jonli kamera</button></div>
+    </header>
+
+    <!-- BOSHQARUV PANELI -->
+    <section class="page" id="p-panel" data-title="Boshqaruv paneli">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid g-21">
+        <div class="panel"><div class="ph"><h2>Jonli ko'rinish</h2><button class="link" data-go="kamera">Kameraga o'tish</button></div>
+          <div class="pvbox"><canvas id="pv" width="640" height="480"></canvas><div class="pvempty" id="pvEmpty">Kamera o'chiq. Yuqoridagi "Jonli kamera" tugmasini bosing.</div></div></div>
+        <div class="panel"><h2>Vaqt bo'yicha yangi odamlar</h2><p class="sub">Har daqiqada paydo bo'lganlar, jins bo'yicha</p><div class="chart" data-chart="time"></div></div>
+      </div>
+      <div class="grid g-3">
+        <div class="panel"><h2>Jins bo'yicha</h2><p class="sub">Jami har xil odamlar ulushi</p><div class="chart" data-chart="gender"></div></div>
+        <div class="panel"><h2>Kirdi va chiqdi</h2><p class="sub">Yig'indi, vaqt bo'yicha</p><div class="chart" data-chart="flow"></div></div>
+        <div class="panel"><h2>Zonalar</h2><p class="sub">Tashriflar va o'rtacha turish vaqti</p><div class="chart" data-chart="zones"></div></div>
+      </div>
+      <div class="grid g-2">
+        <div class="panel"><div class="ph"><h2>So'nggi hodisalar</h2><button class="link" data-go="hodisalar">Hammasini ko'rish</button></div>
+          <div class="scroll"><table><thead><tr><th>Vaqt</th><th>Hodisa</th><th>Odam</th><th>Jinsi</th></tr></thead><tbody class="logmini" data-n="8"></tbody></table></div></div>
+        <div class="panel"><h2>Issiqlik xaritasi</h2><p class="sub">Odamlar qayerda ko'proq yurgan</p><div class="chart heatfig" data-chart="heat"></div></div>
+      </div>
+    </section>
+
+    <!-- JONLI KAMERA -->
+    <section class="page" id="p-kamera" data-title="Jonli kamera" hidden>
+      <div class="app">
+        <section class="view">
+          <div class="modes" role="group" aria-label="Rejim">
+            <button data-mode="face" aria-pressed="true">Yuz tanish</button>
+            <button data-mode="line" aria-pressed="false">Kirdi / chiqdi</button>
+            <button data-mode="zone" aria-pressed="false">Xavfli zona</button>
+            <button data-mode="store" aria-pressed="false">Do'kon tahlili</button>
+          </div>
+          <div class="vf" id="vf"><canvas id="cv" width="1280" height="960"></canvas>
+            <div class="empty" id="empty"><b>Kamera kutilmoqda</b><span>"Jonli kamera" tugmasini bosing yoki rasmga oling. Yuzlar ism, jins va yosh bilan belgilanadi.</span></div>
+            <button type="button" class="exitfs" id="btnExitFs">Chiqish (Esc)</button>
+          </div>
+          <p class="hint" id="hint"></p>
+          <video id="vid" playsinline muted hidden></video>
+          <div class="ctrls">
+            <button id="btnLive" class="pri" disabled>Jonli kamera</button>
+            <label class="btn" for="photo">Rasmga olish</label>
+            <button id="btnFlip" hidden>Boshqa kamera</button>
+          </div>
+          <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+          <div class="bar2" style="margin-top:12px">Sanash:
+            <div class="seg" role="group" aria-label="Sanash usuli"><button type="button" data-by="body" aria-pressed="true">Tana</button><button type="button" data-by="face" aria-pressed="false">Yuz</button></div>
+            <span>Hajm:</span>
+            <div class="seg" role="group" aria-label="Kamera hajmi"><button type="button" data-size="s" aria-pressed="false">Kichik</button><button type="button" data-size="m" aria-pressed="true">O'rta</button><button type="button" data-size="l" aria-pressed="false">Katta</button></div>
+            <button type="button" id="btnFull" class="sp" style="min-height:40px;font-size:14px">To'liq ekran</button>
+          </div>
+        </section>
+        <aside>
+          <div class="stats" id="stats"></div>
+          <div class="panel"><div class="ph"><h2>So'nggi hodisalar</h2><button class="link" data-go="hodisalar">Hammasi</button></div>
+            <div class="scroll"><table><thead><tr><th>Vaqt</th><th>Hodisa</th><th>Odam</th><th>Jinsi</th></tr></thead><tbody class="logmini" data-n="10"></tbody></table></div></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ANALITIKA -->
+    <section class="page" id="p-analitika" data-title="Analitika" hidden>
+      <div class="kpis" id="kpis2"></div>
+      <div class="grid g-2">
+        <div class="panel"><h2>Vaqt bo'yicha yangi odamlar</h2><p class="sub">Har daqiqada paydo bo'lganlar, jins bo'yicha</p><div class="chart" data-chart="time"></div></div>
+        <div class="panel"><h2>Kirdi va chiqdi</h2><p class="sub">Yig'indi, vaqt bo'yicha</p><div class="chart" data-chart="flow"></div></div>
+        <div class="panel"><h2>Jins bo'yicha</h2><p class="sub">Jami har xil odamlar ulushi</p><div class="chart" data-chart="gender"></div></div>
+        <div class="panel"><h2>Yosh va jins</h2><p class="sub">Har bir yosh guruhida erkak va ayollar</p><div class="chart" data-chart="agegender"></div></div>
+        <div class="panel"><h2>Soatlar bo'yicha</h2><p class="sub">Kunning qaysi soatida ko'proq odam kelgan</p><div class="chart" data-chart="hour"></div></div>
+        <div class="panel"><h2>Mijozlar kayfiyati</h2><p class="sub">Yuz ifodasi bo'yicha, har bir mijozning asosiy kayfiyati</p><div class="chart" data-chart="mood"></div></div>
+        <div class="panel"><h2>Mijoz yo'li</h2><p class="sub">Mijozlarning necha foizi qaysi zonaga borgan</p><div class="chart" data-chart="funnel"></div></div>
+        <div class="panel"><h2>Transport</h2><p class="sub">Vaqt bo'yicha aniqlangan mashina, avtobus, mototsikl</p><div class="chart" data-chart="veh"></div></div>
+        <div class="panel"><h2>Tanilgan odamlar</h2><p class="sub">Bazadagi odamlar necha marta ko'ringan</p><div class="chart" data-chart="known"></div></div>
+        <div class="panel"><h2>Zonalar bo'yicha tashriflar</h2><p class="sub">Nechta odam kirdi va o'rtacha qancha turdi</p><div class="chart" data-chart="zones"></div></div>
+        <div class="panel"><h2>Issiqlik xaritasi</h2><p class="sub">Odamlar qayerda ko'proq yurgan va turgan</p><div class="chart heatfig" data-chart="heat"></div></div>
+      </div>
+    </section>
+
+    <!-- SAVDO -->
+    <section class="page" id="p-savdo" data-title="Savdo va konversiya" hidden>
+      <div class="bar2" style="margin-bottom:16px"><span>Do'kon: <b id="curStore2"></b></span><span class="sp">Konversiya = xarid qilganlar (cheklar) / do'konga kirgan mijozlar</span></div>
+      <div class="kpis" id="salesKpis"></div>
+      <div class="grid g-2">
+        <div class="panel"><h2>Konversiya kunlar bo'yicha</h2><p class="sub">Tarix sahifasidagi davr bo'yicha</p><div class="chart" data-chart="conv"></div></div>
+        <div class="panel"><h2>Bugun soatlar bo'yicha</h2><p class="sub">Har soatda mijozlar va xaridlar</p><div class="chart" data-chart="convhour"></div></div>
+      </div>
+      <div class="grid g-2">
+        <form class="panel needw" id="salesForm"><h2>Savdoni kiritish</h2><p class="sub">Kassadagi kunlik yoki soatlik natijani qo'lda kiriting</p>
+          <div class="row"><div><label class="l" for="sDay">Sana</label><input type="date" id="sDay" class="sel"></div><div><label class="l" for="sHour">Soat</label><select id="sHour" class="sel"></select></div></div>
+          <div class="row" style="margin-top:10px"><div style="flex:1 1 140px"><label class="l" for="sRec">Cheklar soni</label><input type="text" inputmode="numeric" id="sRec" autocomplete="off" style="width:100%"></div><div style="flex:1 1 160px"><label class="l" for="sRev">Tushum (so'm)</label><input type="text" inputmode="decimal" id="sRev" autocomplete="off" style="width:100%"></div></div>
+          <div class="foot"><button type="submit" class="pri">Saqlash</button><label class="btn" for="csvIn">CSV/Excel'dan yuklash</label></div>
+          <input type="file" id="csvIn" accept=".csv,.txt,.xlsx,.xls" hidden>
+          <p class="note" id="salesNote">Fayl ustunlari: sana, soat (bo'sh = butun kun), cheklar, summa. Masalan: 2026-12-01, 14, 23, 1850000</p></form>
+        <div class="panel"><h2>Kassa dasturini ulash (API)</h2><p class="sub">Kassa har bir chekni avtomatik yuborishi uchun</p><div id="posInfo"></div></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><h2>Kiritilgan savdo</h2>
+        <div class="scroll"><table><thead><tr><th>Sana</th><th>Soat</th><th>Do'kon</th><th class="n">Cheklar</th><th class="n">Tushum</th><th class="n">Mijozlar</th><th class="n">Konversiya</th></tr></thead><tbody id="salesTable"></tbody></table></div></div>
+    </section>
+
+    <!-- FILIALLAR -->
+    <section class="page" id="p-filiallar" data-title="Filiallar" hidden>
+      <div class="bar2" style="margin-bottom:16px">Davr:
+        <div class="seg" role="group" aria-label="Davr" id="brSeg"><button type="button" data-bd="1" aria-pressed="false">Bugun</button><button type="button" data-bd="7" aria-pressed="true">7 kun</button><button type="button" data-bd="30" aria-pressed="false">30 kun</button></div>
+        <span class="sp">Joriy do'kon: <b id="curStore"></b></span></div>
+      <div class="grid g-2" style="margin-top:0">
+        <div class="panel"><h2>Mijozlar soni</h2><p class="sub">Filiallar bo'yicha</p><div class="chart" data-chart="branches"></div></div>
+        <div class="panel"><h2>Konversiya</h2><p class="sub">Cheklar / mijozlar</p><div class="chart" data-chart="branchconv"></div></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><h2>Filiallar reytingi</h2><p class="sub">Har bir do'konda Sozlamalarda "Do'kon nomi"ni yozing va bitta serverga ulaning (Masofadan kirish bo'limi).</p>
+        <div class="scroll"><table><thead><tr><th>Do'kon</th><th class="n">Mijozlar</th><th class="n">Erkak</th><th class="n">Ayol</th><th class="n">Kirdi</th><th class="n">Cheklar</th><th class="n">Konversiya</th><th class="n">Tushum</th><th class="n">O'rtacha chek</th><th>Kameralar</th></tr></thead><tbody id="brTable"></tbody></table></div></div>
+    </section>
+
+    <!-- ZONALAR -->
+    <section class="page" id="p-zonalar" data-title="Zonalar" hidden>
+      <div class="panel">
+        <div class="ph"><h2>Do'kon zonalari</h2><button class="pri" id="btnNewZone" style="min-height:40px;font-size:14px">Kamerada yangi zona chizish</button></div>
+        <div class="scroll"><table><thead><tr><th>Zona</th><th class="n">Tashrif</th><th class="n">Erkak</th><th class="n">Ayol</th><th class="n">O'rt. vaqt</th><th class="n">Jami vaqt</th><th class="n">Navbat chegarasi</th><th></th></tr></thead><tbody id="zoneTable"></tbody></table></div>
+      </div>
+      <div class="grid g-2">
+        <div class="panel"><h2>Tashriflar reytingi</h2><p class="sub">Eng ko'p borilgan va eng uzoq turilgan joylar</p><div class="chart" data-chart="zones"></div></div>
+        <div class="panel"><h2>Issiqlik xaritasi</h2><p class="sub">Odamlar qayerda ko'proq yurgan va turgan</p><div class="chart heatfig" data-chart="heat"></div></div>
+      </div>
+    </section>
+
+    <!-- ODAMLAR -->
+    <section class="page" id="p-odamlar" data-title="Odamlar" hidden>
+      <div class="grid g-2" style="margin-top:0">
+        <div>
+          <form class="panel" id="addForm">
+            <h2>Yuzni bazaga qo'shish</h2>
+            <p class="sub">Kamera yoqiq bo'lsin. Kadrdagi eng katta yuz saqlanadi.</p>
+            <label class="l" for="name">Ism</label>
+            <div class="row"><input type="text" id="name" autocomplete="off" placeholder="masalan: Ali"><button type="submit">Bazaga qo'shish</button></div>
+            <p class="note" id="addNote">Aniqroq bo'lishi uchun bir odamni 2–3 marta har xil burchakdan qo'shing.</p>
+          </form>
+          <div class="panel" style="margin-top:16px"><h2>Tanish odamlar</h2><p class="sub">Bu bazadagi odamlar ismi bilan taniladi</p><ul id="known"></ul></div>
+        </div>
+        <div class="panel"><div class="ph"><h2>Bugun ko'rilgan odamlar</h2><span class="tag" id="pCount">0</span></div>
+          <div class="scroll"><table><thead><tr><th>ID</th><th>Ism</th><th>Jinsi</th><th class="n">Yosh</th><th>Birinchi</th><th>Oxirgi</th></tr></thead><tbody id="pTable"></tbody></table></div></div>
+      </div>
+    </section>
+
+    <!-- HODISALAR -->
+    <section class="page" id="p-hodisalar" data-title="Hodisalar" hidden>
+      <div class="panel">
+        <div class="bar2" style="margin-bottom:12px">
+          <div class="seg" role="group" aria-label="Hodisa turi" id="evFilter">
+            <button type="button" data-ev="all" aria-pressed="true">Hammasi</button><button type="button" data-ev="new" aria-pressed="false">Yangi odam</button><button type="button" data-ev="flow" aria-pressed="false">Kirdi / chiqdi</button><button type="button" data-ev="zone" aria-pressed="false">Zonalar</button><button type="button" data-ev="known" aria-pressed="false">Tanildi</button><button type="button" data-ev="alert" aria-pressed="false">Signallar</button><button type="button" data-ev="veh" aria-pressed="false">Transport</button>
+          </div>
+          <span class="sp tag" id="evCount">0 ta</span>
+        </div>
+        <div class="scroll" style="max-height:640px"><table><thead><tr><th>Vaqt</th><th>Hodisa</th><th>Odam</th><th>Jinsi</th><th class="n">Yosh</th></tr></thead><tbody id="log"></tbody></table></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><h2>Hodisa videolari</h2><p class="sub">Signal chalinganda 10 soniyalik video yoziladi (Sozlamalarda yoqiladi). Sahifa yopilsa o'chadi, keraklisini yuklab oling.</p><div id="clips" class="clips"></div></div>
+    </section>
+
+    <!-- TARIX -->
+    <section class="page" id="p-tarix" data-title="Tarix" hidden>
+      <div class="bar2" style="margin-bottom:16px">Davr:
+        <div class="seg" role="group" aria-label="Davr" id="histSeg"><button type="button" data-days="7" aria-pressed="true">7 kun</button><button type="button" data-days="30" aria-pressed="false">30 kun</button></div>
+        <span class="sp" id="histNote"></span>
+      </div>
+      <div class="kpis" id="histKpis"></div>
+      <div class="grid g-2">
+        <div class="panel"><h2>Kunlar bo'yicha mijozlar</h2><p class="sub">Har kuni nechta har xil odam, jins bo'yicha</p><div class="chart" data-chart="days"></div></div>
+        <div class="panel"><h2>Soatlar bo'yicha (davr)</h2><p class="sub">Tanlangan davrda har soatda kelganlar yig'indisi</p><div class="chart" data-chart="histhours"></div></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><h2>Ertangi prognoz</h2><p class="sub">O'tgan haftalardagi xuddi shu kun asosida, soatlar bo'yicha va sotuvchilar soni tavsiyasi</p><div class="chart" data-chart="forecast"></div></div>
+      <div class="panel" style="margin-top:16px"><h2>Kunlik jadval</h2><p class="sub">Barcha kameralar jamlangan. Ma'lumot shu kompyuterdagi brauzerda saqlanadi.</p>
+        <div class="scroll"><table><thead><tr><th>Sana</th><th class="n">Mijozlar</th><th class="n">Erkak</th><th class="n">Ayol</th><th class="n">Kirdi</th><th class="n">Chiqdi</th><th class="n">Qaytgan</th><th class="n">Transport</th><th>Kameralar</th></tr></thead><tbody id="histTable"></tbody></table></div></div>
+    </section>
+
+    <!-- XODIMLAR -->
+    <section class="page" id="p-xodimlar" data-title="Xodimlar" hidden>
+      <div class="panel"><div class="ph"><h2>Bugungi davomat</h2><button class="link" data-go="odamlar">Xodim qo'shish</button></div>
+        <p class="sub">"Odamlar" sahifasida bazadagi odamni "Xodim" deb belgilang. Xodimlar mijozlar soniga qo'shilmaydi.</p>
+        <div class="scroll"><table><thead><tr><th>Ism</th><th>Kelgan</th><th>Oxirgi ko'rilgan</th><th class="n">Ishda</th><th>Holat</th></tr></thead><tbody id="staffToday"></tbody></table></div></div>
+      <div class="panel" style="margin-top:16px"><h2>Davomat tarixi</h2><p class="sub">Oxirgi 30 kun</p>
+        <div class="scroll"><table><thead><tr><th>Sana</th><th>Ism</th><th>Kelgan</th><th>Ketgan</th><th class="n">Soat</th></tr></thead><tbody id="staffHist"></tbody></table></div></div>
+    </section>
+
+    <!-- HISOBOT -->
+    <section class="page" id="p-hisobot" data-title="Hisobot" hidden>
+      <div class="grid g-2" style="margin-top:0">
+        <div class="panel"><h2>Qisqa xulosa</h2><p class="sub">Joriy sessiya natijalari oddiy so'zlarda</p><div class="summary" id="summary"></div></div>
+        <div class="panel"><h2>Asosiy ko'rsatkichlar</h2><p class="sub">Excel faylning "Xulosa" varag'i bilan bir xil</p>
+          <div class="scroll"><table><thead><tr><th>Ko'rsatkich</th><th class="n">Jami</th><th class="n">Erkak</th><th class="n">Ayol</th><th class="n">Noma'lum</th></tr></thead><tbody id="repTable"></tbody></table></div>
+          <div class="foot"><button id="btnXls" class="pri">Excelga yuklash</button><button id="btnReset">Sanagichni nollash</button></div>
+          <p class="note" id="xlsNote" hidden></p>
+          <div class="foot"><button id="btnPdf">PDF / chop etish</button><button id="btnTgReport">Telegramga yuborish</button></div></div>
+      </div>
+      <div class="grid g-3">
+        <div class="panel"><h2>Vaqt bo'yicha</h2><div class="chart" data-chart="time"></div></div>
+        <div class="panel"><h2>Jins bo'yicha</h2><div class="chart" data-chart="gender"></div></div>
+        <div class="panel"><h2>Zonalar</h2><div class="chart" data-chart="zones"></div></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><h2>AI tahlil (Claude)</h2><p class="sub">Claude natijalarni o'qib, xulosa va tavsiyalar yozadi. Faqat raqamlar yuboriladi: rasm, video va yuz izlari yuborilmaydi.</p>
+        <label class="l" for="aiQ">Savol (ixtiyoriy)</label>
+        <div class="row"><input type="text" id="aiQ" autocomplete="off" placeholder="masalan: qaysi soatda kassaga qo'shimcha xodim kerak?"><button class="pri" id="btnAi" type="button">Tahlil qilish</button></div>
+        <div class="aiout" id="aiOut"></div></div>
+    </section>
+
+    <!-- SOZLAMALAR -->
+    <section class="page" id="p-sozlamalar" data-title="Sozlamalar" hidden>
+      <div class="grid g-2" style="margin-top:0">
+        <div class="panel"><h2>Aniqlash</h2>
+          <div class="setrow"><div><b>Sanash usuli</b><p>Tana bo'yicha: orqasi bilan yurganlar ham sanaladi. Yuz bo'yicha: tezroq, lekin faqat yuzi ko'ringanlar.</p></div>
+            <div class="seg" role="group" aria-label="Sanash usuli"><button type="button" data-by="body" aria-pressed="true">Tana</button><button type="button" data-by="face" aria-pressed="false">Yuz</button></div></div>
+          <div class="setrow"><div><b>Kamera hajmi</b><p>"Jonli kamera" sahifasidagi tasvir kattaligi.</p></div>
+            <div class="seg" role="group" aria-label="Kamera hajmi"><button type="button" data-size="s" aria-pressed="false">Kichik</button><button type="button" data-size="m" aria-pressed="true">O'rta</button><button type="button" data-size="l" aria-pressed="false">Katta</button></div></div>
+          <div class="setrow"><div><b>Issiqlik xaritasi kamerada</b><p>Do'kon tahlili rejimida kamera ustida rangli dog'lar.</p></div><label class="chk"><input type="checkbox" class="heatToggle"> Ko'rsatish</label></div>
+          <div class="setrow"><div><b>Signal ovozi</b><p>Xavfli zonaga odam kirganda "pip" ovozi.</p></div><label class="chk"><input type="checkbox" id="soundOn"> Yoqiq</label></div>
+        </div>
+        <div class="panel"><h2>Ma'lumotlar</h2>
+          <div class="setrow"><div><b>Modellar</b><p id="modelInfo">Yuklanmoqda…</p></div></div>
+          <div class="setrow"><div><b>Yuz bazasi</b><p id="knownInfo">Bazada 0 kishi. Faqat shu brauzerda saqlanadi.</p></div><button type="button" class="danger" id="btnClearKnown" style="min-height:40px;font-size:14px">Bazani tozalash</button></div>
+          <div class="setrow"><div><b>Zonalar</b><p id="zoneInfo">0 ta zona.</p></div><button type="button" class="danger" id="btnClearZones" style="min-height:40px;font-size:14px">Zonalarni o'chirish</button></div>
+          <div class="setrow"><div><b>Tarix</b><p id="histInfo">Kunlik natijalar har daqiqada saqlanadi.</p></div><button type="button" class="danger" id="btnClearHist" style="min-height:40px;font-size:14px">Tarixni tozalash</button></div>
+          <div class="setrow"><div><b>Maxfiylik</b><p>Barcha tahlil shu kompyuterda bajariladi, video hech qayerga yuborilmaydi. Do'konda "Videokuzatuv olib borilmoqda" e'loni bo'lishi kerak.</p></div></div>
+        </div>
+      </div>
+      <div class="grid g-2">
+        <div class="panel"><h2>Qo'shimcha aniqlash</h2>
+          <div class="setrow"><div><b>Xodimlarni hisobga olmaslik</b><p>Xodim deb belgilangan odamlar mijozlar soniga qo'shilmaydi.</p></div><label class="chk"><input type="checkbox" class="opt" data-opt="excludeStaff"> Yoqiq</label></div>
+          <div class="setrow"><div><b>Transportni sanash</b><p>Mashina, avtobus, yuk mashinasi, mototsikl (tana modeli bilan).</p></div><label class="chk"><input type="checkbox" class="opt" data-opt="vehicles"> Yoqiq</label></div>
+          <div class="setrow"><div><b>Yiqilishni aniqlash</b><p>Odam 2 soniyadan ko'p yotgan holatda bo'lsa signal. Taxminiy, tana bo'yicha.</p></div><label class="chk"><input type="checkbox" class="opt" data-opt="fall"> Yoqiq</label></div>
+          <div class="setrow"><div><b>Qaytib kelgan mijozlar</b><p>Mijoz yuzining raqamli izi (rasm emas) 14 kun shu kompyuterda saqlanadi. Faqat qonuniy asos bo'lsa yoqing.</p></div><label class="chk"><input type="checkbox" class="opt" data-opt="returning"> Yoqiq</label></div>
+          <div class="setrow"><div><b>Notanish yuzlarni xiralashtirish</b><p>Kamera tasviri, video va Telegram rasmlarida bazada yo'q odamlarning yuzi xiralashadi. Tahlil (jins, yosh) davom etadi.</p></div><label class="chk"><input type="checkbox" class="opt" data-opt="blur"> Yoqiq</label></div>
+          <div class="setrow"><div><label for="perStaff"><b>Sotuvchi yuklamasi</b></label><p>Bir sotuvchi soatiga nechta mijozga xizmat qiladi (prognozdagi tavsiya uchun).</p></div><input type="number" id="perStaff" min="1" max="500" class="sel" style="width:90px"></div>
+          <div class="setrow"><div><b>Hodisa videosi</b><p>Signal chalinganda 10 soniya video yozish.</p></div><label class="chk"><input type="checkbox" class="opt" data-opt="record"> Yoqiq</label></div>
+        </div>
+        <div class="panel"><h2>Kamera</h2>
+          <div class="setrow"><div><label for="camSel"><b>Kamera qurilmasi</b></label><p>Kompyuterga ulangan kameralardan birini tanlang.</p></div><select id="camSel" class="sel"><option value="">Avtomatik</option></select></div>
+          <div class="setrow"><div><label for="camName"><b>Kamera nomi</b></label><p>Tarixda shu nom bilan saqlanadi. Ikkinchi kamera uchun saytni yangi brauzer oynasida oching, boshqa kamera va nom tanlang: tarix barcha kameralarni jamlaydi.</p></div><input type="text" id="camName" style="max-width:200px" autocomplete="off"></div>
+          <h2 style="margin-top:18px">Ish jadvali</h2>
+          <div class="setrow"><div><b>Avtomatik yoqish / o'chirish</b><p>Sahifa ochiq tursa, kamera belgilangan vaqtda o'zi yoqiladi va o'chadi. O'chganda kunlik hisobot saqlanadi va Telegramga yuboriladi.</p></div><label class="chk"><input type="checkbox" id="schedOn"> Yoqiq</label></div>
+          <div class="setrow"><div><label for="schedFrom"><b>Boshlanish</b></label></div><input type="time" id="schedFrom" class="sel"></div>
+          <div class="setrow"><div><label for="schedTo"><b>Tugash</b></label></div><input type="time" id="schedTo" class="sel"></div>
+        </div>
+        <div class="panel"><h2>Ko'rinish</h2>
+          <div class="setrow"><div><b>Til</b></div><select class="sel" data-lang aria-label="Til"><option value="uz">O'zbek</option><option value="ru">Русский</option><option value="en">English</option></select></div>
+          <div class="setrow"><div><b>Tema</b></div><div class="seg" role="group" aria-label="Tema"><button type="button" data-theme-set="auto">Avtomatik</button><button type="button" data-theme-set="light">Kunduzgi</button><button type="button" data-theme-set="dark">Tungi</button></div></div>
+          <div class="setrow"><div><label for="storeIn"><b>Do'kon nomi</b></label><p>Tarix va filiallar shu nom bilan saqlanadi. Har bir filialda o'z nomini yozing.</p></div><input type="text" id="storeIn" autocomplete="off" style="max-width:220px"></div>
+        </div>
+        <div class="panel"><h2>Akkaunt</h2><p class="sub" id="acctInfo"></p>
+          <form id="pwForm" class="needsrv"><label class="l" for="pwOld">Eski parol</label><input type="password" id="pwOld" autocomplete="current-password" style="width:100%">
+            <label class="l" for="pwNew" style="margin-top:10px">Yangi parol</label><input type="password" id="pwNew" autocomplete="new-password" style="width:100%">
+            <div class="foot"><button type="submit">Parolni o'zgartirish</button></div><p class="note" id="pwNote"></p></form>
+        </div>
+        <div class="panel needadmin"><h2>Foydalanuvchilar</h2><p class="sub">Administrator: hammasi. Menejer: sozlash va kiritish. Kuzatuvchi: faqat ko'rish.</p>
+          <div class="scroll"><table><thead><tr><th>Foydalanuvchi</th><th>Rol</th><th>Yaratilgan</th><th></th></tr></thead><tbody id="usersTable"></tbody></table></div>
+          <form id="userForm" style="margin-top:12px"><div class="row"><input type="text" id="uName" placeholder="login" aria-label="Login" autocomplete="off"><input type="password" id="uPass" placeholder="parol" aria-label="Parol" autocomplete="new-password">
+            <select id="uRole" class="sel" aria-label="Rol"><option value="kuzatuvchi">Kuzatuvchi</option><option value="menejer">Menejer</option><option value="admin">Administrator</option></select></div>
+            <div class="foot"><button type="submit" class="pri">Foydalanuvchi qo'shish</button></div><p class="note" id="userNote"></p></form>
+        </div>
+        <div class="panel needadmin"><h2>Server sozlamalari</h2>
+          <form id="srvForm"><label class="l" for="aiKey">Claude API kaliti</label><input type="password" id="aiKey" autocomplete="off" placeholder="sk-ant-..." style="width:100%"><p class="note" id="aiKeyNote"></p>
+            <div class="row" style="margin-top:10px"><div style="flex:1"><label class="l" for="retDays">Saqlash muddati (kun)</label><input type="number" id="retDays" min="1" max="3650" class="sel" style="width:100%"></div>
+              <div style="flex:1"><label class="l" for="faceDays">Yuz izlari (kun)</label><input type="number" id="faceDays" min="1" max="365" class="sel" style="width:100%"></div></div>
+            <p class="note">Muddati o'tgan tarix, savdo va yuz izlari avtomatik o'chiriladi.</p>
+            <div class="foot"><button type="submit" class="pri">Saqlash</button></div><p class="note" id="srvNote"></p></form>
+        </div>
+        <div class="panel"><h2>Zaxira nusxa</h2><p class="sub">Sozlamalar, yuz bazasi, tarix va savdoni bitta faylga saqlash yoki boshqa kompyuterga ko'chirish</p>
+          <div class="foot"><button type="button" id="btnBackup" class="pri">Zaxira yuklab olish</button><label class="btn needadmin" for="restoreIn">Zaxiradan tiklash</label></div>
+          <input type="file" id="restoreIn" accept=".json" hidden><p class="note" id="bkNote"></p>
+        </div>
+        <div class="panel"><h2>Masofadan kirish</h2><div id="remoteInfo" class="remote"></div></div>
+        <div class="panel"><h2>Telegram xabarnoma</h2>
+          <p class="sub">@BotFather orqali bot yarating, tokenni va chat ID ni kiriting. Faqat kompyuterdagi saytda (localhost) ishlaydi.</p>
+          <label class="l" for="tgToken">Bot tokeni</label><input type="text" id="tgToken" autocomplete="off" placeholder="123456:ABC..." style="width:100%">
+          <label class="l" for="tgChat" style="margin-top:10px">Chat ID</label><input type="text" id="tgChat" autocomplete="off" placeholder="masalan: 123456789" style="width:100%">
+          <div class="setrow" style="margin-top:8px"><div><b>Nima yuborilsin</b></div>
+            <div class="row"><label class="chk"><input type="checkbox" class="tgopt" data-tg="zone"> Xavfli zona</label><label class="chk"><input type="checkbox" class="tgopt" data-tg="queue"> Navbat</label><label class="chk"><input type="checkbox" class="tgopt" data-tg="fall"> Yiqilish</label><label class="chk"><input type="checkbox" class="tgopt" data-tg="daily"> Kunlik hisobot</label><label class="chk"><input type="checkbox" class="tgopt" data-tg="anomaly"> G'ayrioddiy holat</label></div></div>
+          <div class="foot"><button type="button" id="btnTgSave" class="pri">Saqlash</button><button type="button" id="btnTgTest">Sinov xabari</button></div>
+          <p class="note" id="tgNote"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="tip" hidden></div>
+<div class="toast" id="toast" role="alert" hidden></div>
+<div class="auth" id="auth" hidden><form class="authbox" id="authForm">
+  <div class="brand" style="color:var(--ink);padding:0 0 12px"><i></i><span>Task Vision</span></div>
+  <h2 id="authTitle">Kirish</h2><p class="sub" id="authSub"></p>
+  <label class="l" for="aUser">Login</label><input type="text" id="aUser" autocomplete="username" style="width:100%">
+  <label class="l" for="aPass" style="margin-top:10px">Parol</label><input type="password" id="aPass" autocomplete="current-password" style="width:100%">
+  <button class="pri" type="submit" id="authBtn" style="width:100%;margin-top:16px">Kirish</button><p class="note err" id="authErr" role="alert"></p>
+</form></div>
+<div class="auth" id="onb" hidden role="dialog" aria-modal="true" aria-labelledby="onbT"><div class="authbox">
+  <p class="sub" id="onbN"></p><h2 id="onbT" style="font-size:24px;letter-spacing:-.02em"></h2><p id="onbX" style="margin:10px 0 0;line-height:1.6"></p>
+  <div class="foot"><button type="button" id="onbPrev">Orqaga</button><button type="button" class="pri" id="onbNext">Keyingi</button></div>
+  <button type="button" class="link" id="onbClose" style="margin-top:8px">Yopish</button>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), vid = $('vid');
+const mobile = matchMedia('(pointer:coarse)').matches;
+const S = {persons: [], events: [], last: [], known: [], src: null, stream: null, live: false, ready: false,
+  facing: mobile ? 'environment' : 'user', mode: 'face', inIds: [], outIds: [], zoneIds: [], alarm: false, lastBeep: 0, drag: null,
+  tracks: [], nextT: 1, bodies: [], lastBodies: [], coco: null,
+  heat: new Float32Array(32 * 24), zst: {}, pendingZone: null, bg: null, bgT: 0,
+  cfg: {lineV: true, line: .5, zone: [.55, .15, .95, .85], by: 'body', zones: [], heatOn: true}};
+const GX = 32, GY = 24;
+try { S.known = JSON.parse(localStorage.getItem('tv_known') || '[]'); } catch (e) { S.known = []; }
+try { Object.assign(S.cfg, JSON.parse(localStorage.getItem('tv_cfg') || '{}')); } catch (e) {}
+const saveKnown = () => { try { localStorage.setItem('tv_known', JSON.stringify(S.known)); } catch (e) {} syncUp('known'); };
+const saveCfg = () => { try { localStorage.setItem('tv_cfg', JSON.stringify(S.cfg)); } catch (e) {} syncUp('cfg'); };
+const status = (t, cls) => { $('status').textContent = t; $('status').className = cls || ''; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hhmm = t => new Date(t).toLocaleTimeString('uz-UZ', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+// p = yuz bo'yicha odam, t = tana bo'yicha odam (t.isTrack); t.p - unga biriktirilgan yuz
+const gender = p => !p ? '?' : p.isTrack ? gender(p.p) : (!p.n ? '?' : (p.m / p.n >= .5 ? 'Erkak' : 'Ayol'));
+const age = p => !p ? '' : p.isTrack ? age(p.p) : (p.n ? Math.round(p.age / p.n) : '');
+const label = p => p.isTrack ? (p.p && p.p.name ? p.p.name : 'Odam ' + p.id) : (p.name || ('#' + p.id));
+const cnt = (ps, g) => ps.filter(p => gender(p) === g).length;
+const byBody = () => S.cfg.by === 'body' && !!S.coco;
+const split = ps => `erkak ${cnt(ps, 'Erkak')} · ayol ${cnt(ps, 'Ayol')}`;
+
+async function init() {
+  try {
+    try { await faceapi.tf.setBackend('webgl'); } catch (e) {}
+    await faceapi.tf.ready();
+    const u = './model';
+    await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(u), faceapi.nets.faceLandmark68TinyNet.loadFromUri(u),
+      faceapi.nets.ageGenderNet.loadFromUri(u), faceapi.nets.faceRecognitionNet.loadFromUri(u)]);
+    try { await faceapi.nets.faceExpressionNet.loadFromUri(u); S.expr = true; } catch (e) {}
+    S.ready = true; $('btnLive').disabled = false; liveUI(); status('Yuz modeli tayyor. Tana modeli yuklanmoqda…', 'ok');
+  } catch (e) { status('Modellarni yuklab bo\'lmadi. Sahifani yangilang (F5).', 'err'); return; }
+  try { S.coco = await faceapi.tf.loadGraphModel('./model/coco/model.json'); status(S.live ? 'Jonli kamera ishlayapti' : 'Tayyor', 'ok'); }
+  catch (e) { status('Tana modeli yuklanmadi, faqat yuz bo\'yicha ishlaydi.', 'err'); }
+  render(); renderPages(true);
+}
+
+// COCO-SSD: kadrdagi odamlarni (butun tana) topadi -> [{x,y,width,height}]
+async function detectBodies(input, W, H) {
+  if (!S.coco) return null;
+  const tf = faceapi.tf;
+  const x = tf.tidy(() => tf.expandDims(tf.cast(tf.browser.fromPixels(input), 'int32')));
+  let res;
+  try { res = await S.coco.executeAsync(x); } finally { x.dispose(); }
+  const bT = res.find(t => t.shape.length === 4 && t.shape[3] === 4), sT = res.find(t => t !== bT && t.shape.length === 3);
+  const boxes = bT.dataSync(), scores = sT.dataSync(), N = sT.shape[1], C = sT.shape[2];
+  res.forEach(t => t.dispose());
+  const cand = [], cs = [], vc = [];
+  for (let i = 0; i < N; i++) {
+    let best = 0, bi = 0; for (let j = 0; j < C; j++) if (scores[i * C + j] > best) { best = scores[i * C + j]; bi = j; }
+    if (bi === 0 && best > .45) { cand.push([boxes[i * 4], boxes[i * 4 + 1], boxes[i * 4 + 2], boxes[i * 4 + 3]]); cs.push(best); }
+    else if (S.cfg.vehicles && (bi === 2 || bi === 3 || bi === 5 || bi === 7) && best > .5) vc.push({x: boxes[i * 4 + 1] * W, y: boxes[i * 4] * H, width: (boxes[i * 4 + 3] - boxes[i * 4 + 1]) * W, height: (boxes[i * 4 + 2] - boxes[i * 4]) * H, s: best, c: bi});
+  }
+  S.vehRaw = nmsSimple(vc);
+  if (!cand.length) return [];
+  const bt = tf.tensor2d(cand), st = tf.tensor1d(cs);
+  const keep = await tf.image.nonMaxSuppressionAsync(bt, st, 30, .5, .45);
+  const idx = keep.dataSync(); bt.dispose(); st.dispose(); keep.dispose();
+  return Array.from(idx, i => { const [y1, x1, y2, x2] = cand[i]; return {x: x1 * W, y: y1 * H, width: (x2 - x1) * W, height: (y2 - y1) * H}; });
+}
+
+// Oddiy kuzatuvchi: tanalarni kadrdan kadrga IoU bo'yicha bog'laydi
+function iou(a, b) {
+  const ix = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
+  const iy = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+  const i = ix * iy; return i / (a.width * a.height + b.width * b.height - i || 1);
+}
+function trackBodies(boxes, W, H, now) {
+  S.tracks = S.tracks.filter(t => now - t.lastSeen < 3000);
+  const used = new Set(), cur = [];
+  for (const b of boxes) {
+    let best = null, bs = .2;
+    for (const t of S.tracks) {
+      if (used.has(t) || now - t.lastSeen > 1500) continue;
+      let s = iou(b, t.box);
+      if (s < .2) { const d = Math.hypot((b.x + b.width / 2 - t.box.x - t.box.width / 2) / W, (b.y + b.height / 2 - t.box.y - t.box.height / 2) / H); if (d < .1) s = .21; }
+      if (s > bs) { bs = s; best = t; }
+    }
+    if (!best) { best = {isTrack: true, id: 0, box: b, hits: 0, first: now, lastSeen: now, last: 0, pos: null, inZone: false, p: null}; S.tracks.push(best); }
+    used.add(best); best.box = b; best.hits++; best.lastSeen = now;
+    if (best.hits === 3 && !best.id) { best.id = S.nextT++; S.bodies.push(best); log('Yangi odam (tana)', best); }
+    if (best.id) cur.push(best);
+  }
+  return cur;
+}
+
+// ---- Do'kon tahlili: issiqlik xaritasi va nomlangan zonalarda turish vaqti
+// Nuqta = odamning oyog'i (ramka pastki markazi) - tepadan qaragan kamerada polga to'g'ri keladi
+function storeUpdate(items, W, H, now) {
+  if (S.mode !== 'store' || !S.live) return;
+  for (const {o, box} of items) {
+    const fx = Math.min(.999, Math.max(0, (box.x + box.width / 2) / W)), fy = Math.min(.999, Math.max(0, (box.y + box.height) / H));
+    S.heat[Math.floor(fy * GY) * GX + Math.floor(fx * GX)] += 1;
+    o.zin = o.zin || {}; o.seenStore = now;
+    for (const z of S.cfg.zones) {
+      const r = z.z, inside = fx >= r[0] && fx <= r[2] && fy >= r[1] && fy <= r[3];
+      const st = S.zst[z.id] || (S.zst[z.id] = {visits: 0, who: [], dwell: 0});
+      if (inside && !o.zin[z.id]) { o.zin[z.id] = now; st.visits++; st.who.push(o); (o.path || (o.path = [])).push(z.id); log('Zona: ' + z.name, o); }
+      else if (!inside && o.zin[z.id]) { st.dwell += now - o.zin[z.id]; o.zin[z.id] = 0; }
+    }
+  }
+  // 2 soniyadan ko'p ko'rinmagan odam zonadan chiqdi deb hisoblanadi
+  for (const o of [...S.tracks, ...S.persons]) {
+    if (!o.zin || now - (o.seenStore || 0) <= 2000) continue;
+    for (const id in o.zin) if (o.zin[id]) { if (S.zst[id]) S.zst[id].dwell += Math.max(0, o.seenStore - o.zin[id]); o.zin[id] = 0; }
+  }
+  if (now - S.bgT > 20000 && S.src) { // xarita foni uchun kadr nusxasi
+    S.bgT = now; const c = document.createElement('canvas'); c.width = 480; c.height = Math.round(480 * H / W);
+    c.getContext('2d').drawImage(S.src, 0, 0, c.width, c.height); S.bg = c;
+  }
+}
+function zoneAvg(id) {
+  const st = S.zst[id]; if (!st || !st.visits) return 0;
+  const now = Date.now(); let open = 0;
+  for (const o of st.who) if (o.zin && o.zin[id]) open += now - o.zin[id];
+  return (st.dwell + open) / st.visits;
+}
+const dur = ms => { const s = Math.round(ms / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' daq ' + (s % 60) + ' s'; };
+function heatLayer(alpha) {
+  const off = document.createElement('canvas'); off.width = GX; off.height = GY;
+  const oc = off.getContext('2d'), img = oc.createImageData(GX, GY), mx = Math.max(...S.heat);
+  if (!mx) return null;
+  for (let i = 0; i < GX * GY; i++) { const v = (S.heat[i] / mx) ** .6; img.data.set([255, 79, 0, Math.round(v * alpha * 255)], i * 4); }
+  oc.putImageData(img, 0, 0); return off;
+}
+function drawZonesOn(c, W, H, fs, lw) {
+  c.font = `600 ${fs}px Geist, system-ui, sans-serif`;
+  for (const z of S.cfg.zones) {
+    const [x1, y1, x2, y2] = z.z, x = x1 * W, y = y1 * H, w = (x2 - x1) * W, h = (y2 - y1) * H;
+    c.lineWidth = lw; c.strokeStyle = '#ffffff'; c.setLineDash([lw * 4, lw * 2]); c.strokeRect(x, y, w, h); c.setLineDash([]);
+    const t = `${z.name} · ${(S.zst[z.id] || {visits: 0}).visits}`, tw = c.measureText(t).width + fs * .8;
+    c.fillStyle = '#111214'; c.fillRect(x, y, tw, fs * 1.5); c.fillStyle = '#fff'; c.fillText(t, x + fs * .4, y + fs * 1.1);
+  }
+}
+
+// Chiziqdan o'tish va zona - yuz yoki tana uchun bir xil
+function crossAndZone(o, cx, cy, zx, zy, now) {
+  const pos = S.cfg.lineV ? cx : cy, L = S.cfg.line;
+  if (S.mode === 'line' && S.live && o.pos !== null && now - o.last < 2000) {
+    if (o.pos < L && pos >= L) { S.inIds.push(o); log('Kirdi', o); }
+    else if (o.pos >= L && pos < L) { S.outIds.push(o); log('Chiqdi', o); }
+  }
+  o.pos = pos; o.last = now;
+  const z = S.cfg.zone, inside = zx >= z[0] && zx <= z[2] && zy >= z[1] && zy <= z[3];
+  if (S.mode === 'zone' && inside && !o.inZone) { S.zoneIds.push(o); log('Zonaga kirdi', o); }
+  o.inZone = S.mode === 'zone' && inside;
+  return inside;
+}
+const analyse = input => { let q = faceapi.detectAllFaces(input, new faceapi.TinyFaceDetectorOptions({inputSize: 416, scoreThreshold: .5})).withFaceLandmarks(true);
+  if (S.expr) q = q.withFaceExpressions(); return q.withAgeAndGender().withFaceDescriptors(); };
+
+function log(kind, p) {
+  const name = p.isTrack ? (p.p && p.p.name) || '' : p.name || '';
+  S.events.push({t: Date.now(), kind, id: p.isTrack ? 'T' + p.id : p.id, name, g: gender(p), a: age(p)});
+}
+
+let audio = null;
+function beep() {
+  if (S.cfg.sound === false) return; const now = Date.now(); if (now - S.lastBeep < 3000) return; S.lastBeep = now;
+  try { audio = audio || new AudioContext(); const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 1500; g.gain.value = .15; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .3); } catch (e) {}
+}
+
+function process(dets, bodies, W, H) {
+  const now = Date.now(), out = [];
+  for (const d of dets) {
+    const desc = d.descriptor, male = d.gender === 'male' ? d.genderProbability : 1 - d.genderProbability;
+    let best = 1, bestName = null;
+    for (const k of S.known) for (const v of k.d) { const x = faceapi.euclideanDistance(desc, v); if (x < best) { best = x; bestName = k.name; } }
+    const name = best < .5 ? bestName : null;
+    let p = null, pd = .55;
+    for (const q of S.persons) { const x = faceapi.euclideanDistance(desc, q.desc); if (x < pd) { pd = x; p = q; } }
+    const isNew = !p;
+    if (isNew) { p = {id: S.persons.length + 1, desc: Array.from(desc), m: 0, n: 0, age: 0, name: null, first: now, last: 0, logged: 0, pos: null, inZone: false}; S.persons.push(p); }
+    if (p.n < 40) { p.m += male; p.n++; p.age += d.age; }
+    if (name) p.name = name;
+    if (isNew) log('Yangi odam', p);
+    if (name && now - p.logged > 30000) { p.logged = now; log('Tanildi', p); }
+    const b = d.detection.box, cx = (b.x + b.width / 2) / W, cy = (b.y + b.height / 2) / H;
+    // yuz bo'yicha sanashda chiziq/zona yuz markaziga qaraydi
+    const inside = bodies ? false : crossAndZone(p, cx, cy, cx, cy, now);
+    out.push({box: b, p, inside, desc: Array.from(desc), area: b.width * b.height, expr: d.expressions});
+  }
+  for (const q of S.persons) if (!out.some(o => o.p === q)) q.inZone = false;
+  S.last = out;
+
+  let bOut = [];
+  if (bodies) {
+    // tana bo'yicha: kuzatish, yuzni tanaga biriktirish, chiziq va zona - tana markazi
+    for (const t of trackBodies(bodies, W, H, now)) {
+      const bx = t.box;
+      for (const o of out) {
+        const fx = o.box.x + o.box.width / 2, fy = o.box.y + o.box.height / 2;
+        if (fx > bx.x && fx < bx.x + bx.width && fy > bx.y && fy < bx.y + bx.height * .6) t.p = o.p;
+      }
+      const cx = (bx.x + bx.width / 2) / W, cy = (bx.y + bx.height / 2) / H;
+      const inside = crossAndZone(t, cx, cy, cx, cy, now);
+      bOut.push({t, inside});
+    }
+    for (const t of S.tracks) if (!bOut.some(o => o.t === t)) t.inZone = false;
+  }
+  S.lastBodies = bOut;
+  storeUpdate(bodies ? bOut.map(x => ({o: x.t, box: x.t.box})) : out.map(x => ({o: x.p, box: x.box})), W, H, now);
+  S.alarm = S.mode === 'zone' && (bodies ? bOut.some(o => o.inside) : out.some(o => o.inside));
+  if (S.alarm) beep();
+  extras(out, bOut, W, H, now);
+  render();
+}
+
+function draw() {
+  const src = S.src; if (!src) return;
+  const W = src.videoWidth || src.naturalWidth, H = src.videoHeight || src.naturalHeight; if (!W) return;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  ctx.drawImage(src, 0, 0, W, H);
+  blurFaces(src, W, H);
+  const lw = Math.max(2, W / 260), fs = Math.max(14, W / 34);
+  ctx.font = `600 ${fs}px Geist, system-ui, sans-serif`;
+  const tag = (t, x, y, col) => { const tw = ctx.measureText(t).width + fs * .8; ctx.fillStyle = col; ctx.fillRect(x, y, tw, fs * 1.5); ctx.fillStyle = '#fff'; ctx.fillText(t, x + fs * .4, y + fs * 1.1); };
+  if (S.mode === 'line') {
+    const L = S.cfg.line; ctx.setLineDash([lw * 5, lw * 3]); ctx.lineWidth = lw * 1.5; ctx.strokeStyle = '#ff4f00';
+    ctx.beginPath(); if (S.cfg.lineV) { ctx.moveTo(L * W, 0); ctx.lineTo(L * W, H); } else { ctx.moveTo(0, L * H); ctx.lineTo(W, L * H); } ctx.stroke(); ctx.setLineDash([]);
+    if (S.cfg.lineV) { tag('← chiqdi', Math.max(0, L * W - fs * 7), H - fs * 2.2, '#ff4f00'); tag('kirdi →', L * W + lw * 2, H - fs * 2.2, '#ff4f00'); }
+    else { tag('↑ chiqdi', fs * .5, L * H - fs * 1.9, '#ff4f00'); tag('↓ kirdi', fs * .5, L * H + lw * 2, '#ff4f00'); }
+  }
+  if (S.mode === 'zone') {
+    const z = S.drag ? S.drag.z : S.cfg.zone, x = z[0] * W, y = z[1] * H, w = (z[2] - z[0]) * W, h = (z[3] - z[1]) * H;
+    const col = S.alarm ? '#e5161d' : '#ff4f00';
+    ctx.fillStyle = S.alarm ? 'rgba(229,22,29,.22)' : 'rgba(255,79,0,.10)'; ctx.fillRect(x, y, w, h);
+    ctx.lineWidth = lw * 1.5; ctx.strokeStyle = col; ctx.strokeRect(x, y, w, h);
+    tag('XAVFLI ZONA', x, y, col);
+    if (S.alarm && Math.floor(Date.now() / 250) % 2 === 0) { ctx.lineWidth = lw * 6; ctx.strokeStyle = '#e5161d'; ctx.strokeRect(0, 0, W, H); }
+  }
+  if (S.mode === 'store') {
+    if (S.cfg.heatOn) { const hl = heatLayer(.6); if (hl) { ctx.imageSmoothingEnabled = true; ctx.filter = `blur(${Math.round(W / 45)}px)`; ctx.drawImage(hl, 0, 0, W, H); ctx.filter = 'none'; } }
+    drawZonesOn(ctx, W, H, fs, lw * 1.2);
+    const d = S.drag && S.drag.z, p = S.pendingZone, r = d || p;
+    if (r) { ctx.lineWidth = lw * 1.5; ctx.strokeStyle = '#ff4f00'; ctx.strokeRect(r[0] * W, r[1] * H, (r[2] - r[0]) * W, (r[3] - r[1]) * H); }
+  }
+  const colOf = (g, hot) => hot ? '#e5161d' : g === 'Erkak' ? '#2f6bff' : g === 'Ayol' ? '#e0358a' : '#ff4f00';
+  const body = byBody();
+  for (const {t, inside} of body ? S.lastBodies : []) {
+    const g = gender(t), col = colOf(g, S.mode === 'zone' && inside), b = t.box;
+    ctx.lineWidth = lw * 1.5; ctx.strokeStyle = col; ctx.strokeRect(b.x, b.y, b.width, b.height);
+    const a = age(t);
+    tag(`${label(t)} · ${g}${a !== '' ? ' · ' + a : ''}`, b.x - lw, Math.min(b.y + b.height, H) - fs * 1.5 - lw, col);
+  }
+  for (const v of S.cfg.vehicles ? S.lastVeh : []) { ctx.lineWidth = lw; ctx.strokeStyle = '#9a9ea6'; ctx.strokeRect(v.box.x, v.box.y, v.box.width, v.box.height); tag((VEH[v.c] || 'Transport') + ' ' + v.id, v.box.x, v.box.y, '#5b5f66'); }
+  for (const o of S.last) {
+    const g = gender(o.p), col = colOf(g, !body && S.mode === 'zone' && o.inside);
+    const {x, y, width, height} = o.box;
+    ctx.lineWidth = body ? lw * .7 : lw; ctx.strokeStyle = col; ctx.strokeRect(x, y, width, height);
+    if (!body) tag(`${label(o.p)} · ${g} · ${age(o.p)}`, x - lw / 2, y - fs * 1.5 < 0 ? y + height : y - fs * 1.5, col);
+  }
+}
+
+// ---- kamera
+function camError(e) {
+  const n = e && e.name, tail = ' Yoki "Rasmga olish" tugmasidan foydalaning.';
+  if (!navigator.mediaDevices) return 'Jonli kamera faqat https yoki localhost manzilida ishlaydi.' + tail;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return 'Kameraga ruxsat berilmadi. Manzil qatoridagi kamera belgisini bosib "Разрешить / Allow" ni tanlang, keyin qayta bosing.' + tail;
+  if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') return 'Kamera boshqa dasturda band (Python dasturi, Zoom, Telegram, boshqa brauzer oynasi). O\'shani yopib, qayta bosing.';
+  if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'Kamera topilmadi. Kamera ulanganini tekshiring.' + tail;
+  return 'Kamerani ochib bo\'lmadi (' + (n || 'xato') + ').' + tail;
+}
+async function getStream() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw {name: 'NoMedia'};
+  const tries = [...(camId() ? [{deviceId: {exact: camId()}, width: {ideal: 1280}}] : []), {facingMode: S.facing, width: {ideal: 1280}}, {width: {ideal: 1280}}, true];
+  let err;
+  for (const video of tries) {
+    try { return await navigator.mediaDevices.getUserMedia({video, audio: false}); }
+    catch (e) { err = e; if (e.name === 'NotAllowedError' || e.name === 'SecurityError') break; }
+  }
+  throw err;
+}
+function frame() { if (!S.live) return; draw(); pvDraw(); requestAnimationFrame(frame); }
+async function detectLoop() {
+  while (S.live) {
+    if (vid.readyState >= 2) {
+      try {
+        const W = vid.videoWidth, H = vid.videoHeight, faces = await analyse(vid);
+        const bodies = S.cfg.by === 'body' ? await detectBodies(vid, W, H) : null;
+        process(faces, bodies, W, H);
+      } catch (e) {}
+    }
+    await new Promise(r => setTimeout(r, 80));
+  }
+}
+function stopLive() { S.live = false; if (S.stream) S.stream.getTracks().forEach(t => t.stop()); S.stream = null; vid.srcObject = null; liveUI(); }
+async function startLive() {
+  $('btnLive').disabled = true; status('Kamera ochilmoqda…');
+  try { S.stream = await getStream(); vid.srcObject = S.stream; await vid.play(); }
+  catch (e) { stopLive(); $('btnLive').disabled = false; status(camError(e), 'err'); return; }
+  try { audio = audio || new AudioContext(); } catch (e) {}
+  S.src = vid; S.live = true; $('empty').hidden = true; $('btnLive').disabled = false; $('btnLive').textContent = 'Kamerani to\'xtatish';
+  status('Jonli kamera ishlayapti', 'ok'); liveUI(); frame(); detectLoop();
+  try { const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); $('btnFlip').hidden = cams.length < 2; } catch (e) {}
+}
+$('btnLive').onclick = () => S.live ? (stopLive(), status('Kamera to\'xtatildi', 'ok')) : startLive();
+$('btnFlip').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; stopLive(); await new Promise(r => setTimeout(r, 300)); await startLive(); };
+
+$('photo').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!S.ready) { status('Modellar hali yuklanmoqda, biroz kuting.'); return; }
+  stopLive();
+  const img = new Image(); img.src = URL.createObjectURL(f);
+  try { await img.decode(); } catch (err) { status('Rasmni ochib bo\'lmadi.', 'err'); return; }
+  S.src = img; $('empty').hidden = true; S.last = []; draw(); status('Tahlil qilinmoqda…');
+  try {
+    const W = img.naturalWidth, H = img.naturalHeight, faces = await analyse(img);
+    const bodies = S.cfg.by === 'body' ? await detectBodies(img, W, H) : null;
+    // rasmda kuzatuv yo'q: har bir tana darhol sanaladi
+    if (bodies) { S.tracks = []; for (let i = 0; i < 2; i++) trackBodies(bodies, W, H, Date.now()); }
+    process(faces, bodies, W, H);
+    const nb = S.lastBodies.length;
+    status(bodies ? `Rasmda ${nb} ta odam, ${S.last.length} ta yuz topildi` : S.last.length ? `Rasmda ${S.last.length} ta yuz topildi` : 'Rasmda yuz topilmadi. Yaqinroq va yorug\'roq joyda oling.', 'ok');
+  }
+  catch (err) { status('Tahlilda xato. Boshqa rasm bilan urinib ko\'ring.', 'err'); }
+  draw(); liveUI(); pvDraw(); renderPages(true);
+};
+
+// ================================================================ INTERFEYS
+// ---- sahifalar (sidebar)
+let page = 'panel';
+try { page = localStorage.getItem('tv_page') || 'panel'; } catch (e) {}
+const visible = p => page === p;
+function go(p) {
+  if (!$('p-' + p)) p = 'panel';
+  page = p; try { localStorage.setItem('tv_page', p); } catch (e) {}
+  document.querySelectorAll('.page').forEach(s => s.hidden = s.id !== 'p-' + p);
+  document.querySelectorAll('.nav').forEach(n => { if (n.dataset.page === p) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current'); });
+  $('pageTitle').textContent = tr($('p-' + p).dataset.title);
+  render(); renderPages(true); pvDraw(); applyLang(); scrollTo(0, 0);
+}
+document.querySelectorAll('.nav').forEach(n => n.onclick = () => go(n.dataset.page));
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
+
+function liveUI() {
+  const on = S.live;
+  $('btnLive').textContent = tr(on ? 'Kamerani to\'xtatish' : 'Jonli kamera');
+  $('btnLiveTop').textContent = tr(on ? 'Kamerani to\'xtatish' : 'Jonli kamera');
+  $('btnLiveTop').classList.toggle('stop', on);
+  $('btnLiveTop').disabled = !S.ready;
+  $('ldot').classList.toggle('on', on);
+  $('liveTxt').textContent = tr(on ? 'Kamera ishlayapti' : 'Kamera o\'chiq');
+  $('pvEmpty').hidden = !!S.src;
+}
+$('btnLiveTop').onclick = () => S.live ? (stopLive(), status('Kamera to\'xtatildi', 'ok')) : startLive();
+function pvDraw() {
+  if (!visible('panel') || !S.src) return;
+  const pv = $('pv'), w = pv.clientWidth; if (!w || !cv.width) return;
+  const h = Math.round(w * cv.height / cv.width);
+  if (pv.width !== w * 2) { pv.width = w * 2; pv.height = h * 2; }
+  pv.getContext('2d').drawImage(cv, 0, 0, pv.width, pv.height);
+}
+
+// ---- rejimlar, chiziq va zona
+function setHint() {
+  const h = $('hint');
+  if (S.mode === 'line') h.innerHTML = `Chiziq joyini o'zgartirish uchun tasvirga bosing. <button type="button" id="btnOrient">${S.cfg.lineV ? 'Yotiq chiziq qilish' : 'Tik chiziq qilish'}</button>`;
+  else if (S.mode === 'zone') h.textContent = 'Zonani chizish uchun tasvir ustida bosib turib torting. Zonaga odam kirsa signal chalinadi.';
+  else if (S.mode === 'store') {
+    if (S.pendingZone) {
+      h.innerHTML = `<form class="zform" id="zform"><label for="zname">Zona nomi</label><input type="text" id="zname" autocomplete="off" placeholder="masalan: Kassa"><button type="submit" class="pri">Saqlash</button><button type="button" id="zcancel">Bekor qilish</button></form>`;
+      $('zname').focus();
+      $('zform').onsubmit = e => { e.preventDefault(); const n = $('zname').value.trim(); if (!n) { $('zname').focus(); return; }
+        S.cfg.zones.push({id: Date.now().toString(36), name: n.slice(0, 40), z: S.pendingZone}); S.pendingZone = null; saveCfg(); setHint(); draw(); renderPages(true); };
+      $('zcancel').onclick = () => { S.pendingZone = null; setHint(); draw(); };
+    } else {
+      h.innerHTML = `<span>Zona qo'shish: tasvir ustida to'rtburchak torting va nom bering.</span>
+        <label class="chk"><input type="checkbox" class="heatToggle"> Issiqlik xaritasi</label>
+        ${S.cfg.zones.map((z, i) => `<span class="zchip">${esc(z.name)}<button type="button" data-zdel="${i}" aria-label="${esc(z.name)} zonasini o'chirish">O'chirish</button></span>`).join('')}`;
+      syncToggles();
+    }
+  }
+  else h.textContent = 'Yuzlar ism, jins va yosh bilan belgilanadi.';
+  const b = $('btnOrient'); if (b) b.onclick = () => { S.cfg.lineV = !S.cfg.lineV; S.persons.forEach(p => p.pos = null); S.tracks.forEach(t => t.pos = null); saveCfg(); setHint(); draw(); };
+  $('vf').classList.toggle('draw', S.mode !== 'face');
+}
+function setMode(m) {
+  S.mode = m; document.querySelectorAll('.modes button').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === m));
+  S.persons.forEach(p => { p.pos = null; p.inZone = false; }); S.tracks.forEach(t => { t.pos = null; t.inZone = false; });
+  S.alarm = false; setHint(); render(); draw();
+}
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('btnNewZone').onclick = () => { setMode('store'); go('kamera'); if (!S.live && S.ready) startLive(); };
+// zonani o'chirish (ikki bosishda) - hint va zonalar jadvalida
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-zdel]'); if (!b) return;
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Ha, o\'chirish'; return; }
+  S.cfg.zones.splice(+b.dataset.zdel, 1); saveCfg(); setHint(); draw(); renderPages(true);
+});
+function toFrac(e) {
+  const r = cv.getBoundingClientRect(), s = Math.min(r.width / cv.width, r.height / cv.height);
+  const ox = (r.width - cv.width * s) / 2, oy = (r.height - cv.height * s) / 2;
+  const cl = v => Math.min(1, Math.max(0, v));
+  return [cl((e.clientX - r.left - ox) / (cv.width * s)), cl((e.clientY - r.top - oy) / (cv.height * s))];
+}
+cv.addEventListener('pointerdown', e => {
+  if (S.mode === 'line') { const [x, y] = toFrac(e); S.cfg.line = S.cfg.lineV ? x : y; S.persons.forEach(p => p.pos = null); S.tracks.forEach(t => t.pos = null); saveCfg(); draw(); }
+  if (S.mode === 'zone' || (S.mode === 'store' && !S.pendingZone)) { const [x, y] = toFrac(e); S.drag = {x, y, z: [x, y, x, y]}; cv.setPointerCapture(e.pointerId); }
+});
+cv.addEventListener('pointermove', e => {
+  if (!S.drag) return; const [x, y] = toFrac(e), d = S.drag;
+  d.z = [Math.min(d.x, x), Math.min(d.y, y), Math.max(d.x, x), Math.max(d.y, y)]; if (!S.live) draw();
+});
+cv.addEventListener('pointerup', () => {
+  if (!S.drag) return; const z = S.drag.z; S.drag = null;
+  if (z[2] - z[0] > .03 && z[3] - z[1] > .03) {
+    if (S.mode === 'store') { S.pendingZone = z; setHint(); } else { S.cfg.zone = z; saveCfg(); }
+  }
+  draw();
+});
+
+// ---- ko'rsatkichlar
+const notStaff = o => !S.cfg.excludeStaff || !isStaff(o);
+const curAll = () => (byBody() ? S.bodies : S.persons).filter(notStaff);
+const curNow = () => (byBody() ? S.lastBodies.map(o => o.t) : S.last.map(o => o.p)).filter(notStaff);
+function stat(k, v, s, cls, dot) { return `<div class="stat ${cls || ''}"><div class="k">${dot ? `<span class="dot" style="background:${dot}"></span>` : ''}${tr(k)}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`; }
+function kpi(k, v, s) { return `<div class="kpi"><div class="k">${tr(k)}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`; }
+function zoneRows() { return S.cfg.zones.map(z => { const st = S.zst[z.id] || {visits: 0, who: [], dwell: 0}; return {z, v: st.visits, who: st.who, avg: zoneAvg(z.id)}; }).sort((a, b) => b.v - a.v); }
+const durShort = ms => { const m = Math.floor(ms / 60000); return m < 1 ? Math.round(ms / 1000) + ' s' : m < 60 ? m + ' daq' : Math.floor(m / 60) + ' soat ' + (m % 60) + ' daq'; };
+function avgAge(ps) { const a = ps.map(age).filter(x => x !== ''); return a.length ? Math.round(a.reduce((s, x) => s + x, 0) / a.length) : null; }
+
+// kamera sahifasidagi 4 ta katta raqam - har kadrda
+function render() {
+  if (!visible('kamera')) { renderPages(); return; }
+  const body = byBody(), now = curNow(), all = curAll();
+  const inZone = body ? S.lastBodies.filter(o => o.inside).map(o => o.t) : S.last.filter(o => o.inside).map(o => o.p);
+  let h;
+  if (S.mode === 'line') {
+    h = stat('Kirdi', S.inIds.length, split(S.inIds)) + stat('Chiqdi', S.outIds.length, split(S.outIds)) +
+        stat('Ichkarida', Math.max(S.inIds.length - S.outIds.length, 0), 'kirdi − chiqdi') + stat('Hozir kadrda', now.length, split(now));
+  } else if (S.mode === 'store') {
+    const zs = zoneRows(), topZ = zs[0];
+    h = stat('Hozir kadrda', now.length, split(now)) + stat('Jami har xil odam', all.length, split(all)) +
+        stat('Zonalar', zs.length, zs.length ? `jami ${zs.reduce((a, b) => a + b.v, 0)} tashrif` : 'tasvirda chizing') +
+        stat('Eng gavjum zona', topZ && topZ.v ? esc(topZ.z.name) : '—', topZ && topZ.v ? `${topZ.v} tashrif · o'rt. ${dur(topZ.avg)}` : 'hali tashrif yo\'q');
+  } else if (S.mode === 'zone') {
+    h = stat('Zonada hozir', inZone.length, split(inZone), S.alarm ? 'alarm' : '') + stat('Zonaga kirishlar', S.zoneIds.length, split(S.zoneIds)) +
+        stat('Hozir kadrda', now.length, split(now)) + stat('Jami har xil odam', all.length, split(all));
+  } else {
+    h = stat('Hozir kadrda', now.length, split(now)) + stat('Jami har xil odam', all.length, `noma'lum ${cnt(all, '?')}`) +
+        stat('Erkak', cnt(all, 'Erkak'), '', '', 'var(--m)') + stat('Ayol', cnt(all, 'Ayol'), '', '', 'var(--f)');
+  }
+  h += `<div class="stat" style="grid-column:1/-1;padding-block:8px"><div class="k">${body ? 'Tana bo\'yicha sanalmoqda. Jins va ism yuz ko\'ringanda tanaga biriktiriladi.' : S.cfg.by === 'body' ? 'Tana modeli yuklanmoqda… hozircha yuz bo\'yicha.' : 'Yuz bo\'yicha sanalmoqda.'}</div></div>`;
+  $('stats').innerHTML = h;
+  renderPages();
+}
+
+// jadvallar, KPI va grafiklar - soniyasiga 1 marta
+let pagesT = 0;
+function renderPages(force) {
+  const t = Date.now(); if (!force && t - pagesT < 1000) return; pagesT = t;
+  const all = curAll(), now = curNow(), zs = zoneRows(), first = S.events.length ? S.events[0].t : null;
+  const k = kpi('Jami har xil odam', all.length, split(all)) + kpi('Hozir kadrda', now.length, S.live ? 'jonli' : 'kamera o\'chiq') +
+    kpi('Ichkarida', Math.max(S.inIds.length - S.outIds.length, 0), `kirdi ${S.inIds.length} · chiqdi ${S.outIds.length}`) +
+    kpi("O'rtacha yosh", avgAge(all) ?? '—', `${all.map(age).filter(x => x !== '').length} kishi yuzidan`) +
+    kpi('Eng gavjum zona', zs[0] && zs[0].v ? esc(zs[0].z.name) : '—', zs[0] && zs[0].v ? `${zs[0].v} tashrif · o'rt. ${dur(zs[0].avg)}` : 'zonalar sahifasida qo\'shing') +
+    kpi('Kuzatuv vaqti', first ? durShort(t - first) : '—', first ? `${tlab(first)} dan beri` : 'hali boshlanmagan') + extraKpis();
+  if (visible('panel')) $('kpis').innerHTML = k;
+  if (visible('analitika')) $('kpis2').innerHTML = k;
+  document.querySelectorAll('.logmini').forEach(tb => { if (tb.offsetParent) tb.innerHTML = logRows(S.events.slice(-(+tb.dataset.n)).reverse(), false); });
+  if (visible('hodisalar')) {
+    const ev = S.events.filter(evFilters[evF]);
+    $('evCount').textContent = ev.length + ' ta';
+    $('log').innerHTML = logRows(ev.slice(-500).reverse(), true);
+  }
+  if (visible('odamlar')) {
+    $('pCount').textContent = all.length + ' kishi';
+    $('pTable').innerHTML = all.length ? all.slice(-300).reverse().map(p => `<tr><td>${p.isTrack ? 'T' + p.id : '#' + p.id}</td><td>${esc(p.isTrack ? (p.p && p.p.name) || 'Notanish' : p.name || 'Notanish')}</td><td>${gender(p)}</td><td class="n">${age(p)}</td><td class="t">${hhmm(p.first)}</td><td class="t">${hhmm(p.isTrack ? p.lastSeen : p.last)}</td></tr>`).join('')
+      : '<tr><td colspan="6" style="color:var(--mut);white-space:normal">Kamera yoqilganda aniqlangan odamlar shu yerda chiqadi.</td></tr>';
+  }
+  if (visible('zonalar') && !$('zoneTable').contains(document.activeElement)) {
+    $('zoneTable').innerHTML = S.cfg.zones.length ? S.cfg.zones.map((z, i) => { const st = S.zst[z.id] || {visits: 0, who: []}, a = zoneAvg(z.id);
+      return `<tr><td><b>${esc(z.name)}</b></td><td class="n">${st.visits}</td><td class="n">${cnt(st.who, 'Erkak')}</td><td class="n">${cnt(st.who, 'Ayol')}</td><td class="n">${st.visits ? dur(a) : '—'}</td><td class="n">${st.visits ? dur(a * st.visits) : '—'}</td><td class="n"><input type="number" min="0" max="99" class="qin" data-qz="${i}" value="${z.q || 0}" aria-label="${esc(z.name)} navbat chegarasi"></td><td class="n"><button type="button" data-zdel="${i}">O'chirish</button></td></tr>`; }).join('')
+      : '<tr><td colspan="8" style="color:var(--mut);white-space:normal">Hali zona yo\'q. "Kamerada yangi zona chizish" tugmasini bosing va tasvir ustida to\'rtburchak torting.</td></tr>';
+  }
+  if (visible('hisobot')) renderReport();
+  if (visible('sozlamalar')) {
+    $('modelInfo').textContent = `Yuz modeli: ${S.ready ? 'tayyor' : 'yuklanmoqda'}. Tana modeli: ${S.coco ? 'tayyor' : 'yuklanmoqda yoki yo\'q'}.`;
+    $('knownInfo').textContent = `Bazada ${S.known.length} kishi. Faqat shu brauzerda saqlanadi.`;
+    $('zoneInfo').textContent = `${S.cfg.zones.length} ta zona.`;
+  }
+  $('sideInfo').textContent = !S.ready ? 'Modellar yuklanmoqda…' : `${all.length} odam · ${S.events.length} hodisa`;
+  renderExtras();
+  renderCharts(true);
+}
+function logRows(ev, full) {
+  if (!ev.length) return `<tr><td colspan="${full ? 5 : 4}" style="color:var(--mut);white-space:normal">Hali hodisa yo'q. Kamera odam topganda shu yerda paydo bo'ladi.</td></tr>`;
+  return ev.map(e => `<tr><td class="t">${hhmm(e.t)}</td><td>${esc(e.kind)}</td><td>${esc(e.name || e.id)}</td><td>${esc(e.g)}</td>${full ? `<td class="n">${esc(e.a)}</td>` : ''}</tr>`).join('');
+}
+const evFilters = {all: () => true, new: e => e.kind.startsWith('Yangi'), flow: e => e.kind === 'Kirdi' || e.kind === 'Chiqdi', zone: e => e.kind.startsWith('Zona'), known: e => e.kind === 'Tanildi', alert: e => /^(Signal|Navbat|Yiqilish)/.test(e.kind), veh: e => e.kind === 'Transport'};
+let evF = 'all';
+document.querySelectorAll('#evFilter button').forEach(b => b.onclick = () => { evF = b.dataset.ev; document.querySelectorAll('#evFilter button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderPages(true); });
+
+function reportRows() {
+  const row = (k, ps) => [k, ps.length, cnt(ps, 'Erkak'), cnt(ps, 'Ayol'), cnt(ps, '?')];
+  return [row('Jami har xil odam (tana)', S.bodies), row('Jami har xil odam (yuz)', S.persons), row('Kirdi', S.inIds), row('Chiqdi', S.outIds),
+    ['Ichkarida (kirdi − chiqdi)', Math.max(S.inIds.length - S.outIds.length, 0), '', '', ''], row('Xavfli zonaga kirdi', S.zoneIds),
+    ['Tanilgan odamlar', S.persons.filter(p => p.name).length, '', '', '']];
+}
+function renderReport() {
+  $('repTable').innerHTML = reportRows().map(r => `<tr><td>${esc(r[0])}</td>${r.slice(1).map(v => `<td class="n">${v}</td>`).join('')}</tr>`).join('');
+  const all = curAll(), n = all.length;
+  if (!n && !S.events.length) { $('summary').innerHTML = '<p style="color:var(--mut)">Hali ma\'lumot yo\'q. Kamerani yoqing, natijalar shu yerda oddiy so\'zlarda yoziladi.</p>'; return; }
+  const p = [], first = S.events[0].t, pc = g => n ? Math.round(cnt(all, g) / n * 100) : 0;
+  p.push(`<b>${tlab(first)}</b> dan <b>${tlab(Date.now())}</b> gacha <b>${n} ta</b> har xil odam aniqlandi: ${cnt(all, 'Erkak')} erkak (${pc('Erkak')}%), ${cnt(all, 'Ayol')} ayol (${pc('Ayol')}%)${cnt(all, '?') ? `, ${cnt(all, '?')} kishining jinsi aniqlanmadi` : ''}.`);
+  const B = bins(all.map(x => x.first));
+  if (B) { const c = Array(B.nb).fill(0); all.forEach(x => c[Math.min(B.nb - 1, Math.floor((x.first - B.start) / B.size))]++); const i = c.indexOf(Math.max(...c));
+    p.push(`Eng gavjum vaqt: <b>${tlab(B.start + i * B.size)}</b> (${c[i]} kishi).`); }
+  const aa = avgAge(all); if (aa !== null) p.push(`O'rtacha yosh: <b>${aa}</b>.`);
+  if (S.inIds.length || S.outIds.length) p.push(`Chiziqdan <b>${S.inIds.length}</b> kishi kirdi, <b>${S.outIds.length}</b> kishi chiqdi; hozir ichkarida taxminan <b>${Math.max(S.inIds.length - S.outIds.length, 0)}</b> kishi.`);
+  const zs = zoneRows().filter(r => r.v);
+  if (zs.length) { const l = zs.slice().sort((a, b) => b.avg - a.avg)[0];
+    p.push(`Eng ko'p borilgan zona: <b>${esc(zs[0].z.name)}</b> (${zs[0].v} tashrif). Eng uzoq turilgan joy: <b>${esc(l.z.name)}</b>, o'rtacha ${dur(l.avg)}.`); }
+  const kn = S.events.filter(e => e.kind === 'Tanildi'); if (kn.length) p.push(`Bazadagi odamlar ${kn.length} marta tanildi: ${[...new Set(kn.map(e => e.name))].map(esc).join(', ')}.`);
+  if (S.zoneIds.length) p.push(`Xavfli zonaga <b>${S.zoneIds.length}</b> marta kirildi.`);
+  $('summary').innerHTML = p.map(x => `<p>${x}</p>`).join('');
+}
+
+// ---- yuz bazasi
+function renderKnown() {
+  $('known').innerHTML = S.known.length ? S.known.map((k, i) =>
+    `<li><span>${esc(k.name)} <small>${k.d.length} ta namuna${k.staff ? ' · xodim' : ''}</small></span><span class="row"><button data-staff="${i}" aria-pressed="${!!k.staff}">${k.staff ? 'Xodimlikdan olish' : 'Xodim deb belgilash'}</button><button data-i="${i}">O'chirish</button></span></li>`).join('')
+    : '<li style="color:var(--mut)">Bazada hali hech kim yo\'q. Yuqoridagi formadan qo\'shing.</li>';
+}
+$('known').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.staff !== undefined) { const k = S.known[+b.dataset.staff]; k.staff = !k.staff; saveKnown(); renderKnown(); renderPages(true); return; }
+  if (b.dataset.sure) { S.known.splice(+b.dataset.i, 1); saveKnown(); renderKnown(); }
+  else { b.dataset.sure = 1; b.textContent = 'Ha, o\'chirish'; }
+};
+$('addForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('name').value.trim(), note = $('addNote'); note.className = 'note err';
+  if (!name) { note.textContent = 'Avval ismni yozing.'; return; }
+  if (!S.last.length) { note.textContent = 'Kadrda yuz yo\'q. Kamerani yoqing (yuqoridagi tugma) va kameraga qarang, keyin qayta bosing.'; return; }
+  const o = S.last.reduce((a, b) => b.area > a.area ? b : a);
+  let k = S.known.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!k) { k = {name, d: []}; S.known.push(k); }
+  k.d.push(o.desc); o.p.name = k.name; saveKnown(); renderKnown(); render(); draw();
+  note.className = 'note'; note.textContent = `${k.name} qo'shildi (${k.d.length} ta namuna).`; $('name').value = '';
+};
+function twoClick(btn, label, fn) {
+  let sure = false;
+  btn.onclick = () => {
+    if (!sure) { sure = true; btn.textContent = 'Ha, tasdiqlayman'; setTimeout(() => { sure = false; btn.textContent = label; }, 4000); return; }
+    sure = false; btn.textContent = label; fn();
+  };
+}
+twoClick($('btnReset'), 'Sanagichni nollash', () => {
+  saveHistory(); S.sessionId = Date.now();
+  Object.assign(S, {vtracks: [], vehicles: [], lastVeh: [], vNext: 1, qOn: {}});
+  Object.assign(S, {persons: [], events: [], last: [], inIds: [], outIds: [], zoneIds: [], alarm: false, tracks: [], bodies: [], lastBodies: [], nextT: 1, zst: {}, heat: new Float32Array(GX * GY), bg: null, bgT: 0});
+  render(); renderPages(true); draw();
+});
+twoClick($('btnClearKnown'), 'Bazani tozalash', () => { S.known = []; saveKnown(); renderKnown(); renderPages(true); });
+twoClick($('btnClearZones'), 'Zonalarni o\'chirish', () => { S.cfg.zones = []; S.zst = {}; saveCfg(); setHint(); draw(); renderPages(true); });
+
+// ---- Excel
+const dlP = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
+$('btnXls').onclick = async () => {
+  const note = $('xlsNote'); note.hidden = false; note.className = 'note';
+  const fmt = t => new Date(t).toLocaleString('uz-UZ'), P = S.persons;
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Ko'rsatkich", 'Jami', 'Erkak', 'Ayol', "Noma'lum"],
+    ['Saqlangan vaqt', fmt(Date.now())], ['Sanash usuli', S.cfg.by === 'body' ? "Tana bo'yicha" : "Yuz bo'yicha"], ...reportRows()]), 'Xulosa');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['ID', 'Ism', 'Jinsi', 'Yosh (taxm.)', "Birinchi ko'rilgan", "Oxirgi ko'rilgan"],
+    ...S.bodies.map(t => ['T' + t.id, (t.p && t.p.name) || 'Notanish', gender(t), age(t), fmt(t.first), fmt(t.lastSeen)])]), 'Odamlar (tana)');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['ID', 'Ism', 'Jinsi', 'Yosh (taxm.)', "Birinchi ko'rilgan", "Oxirgi ko'rilgan"],
+    ...P.map(p => [p.id, p.name || 'Notanish', gender(p), age(p), fmt(p.first), fmt(p.last)])]), 'Odamlar (yuz)');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Zona', 'Tashriflar', 'Erkak', 'Ayol', "Noma'lum", "O'rtacha vaqt (s)", 'Jami vaqt (s)'],
+    ...zoneRows().map(r => [r.z.name, r.v, cnt(r.who, 'Erkak'), cnt(r.who, 'Ayol'), cnt(r.who, '?'), Math.round(r.avg / 1000), Math.round(r.avg * r.v / 1000)])]), 'Zonalar');
+  const hm = Math.max(...S.heat, 1);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Issiqlik xaritasi: kadr 32 x 24 katakka bo\'lingan (100 = eng gavjum joy)'],
+    ...Array.from({length: GY}, (_, r) => Array.from({length: GX}, (_, c) => Math.round(S.heat[r * GX + c] / hm * 100)))]), 'Issiqlik xaritasi');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Vaqt', 'Hodisa', 'Odam ID', 'Ism', 'Jinsi', 'Yosh'],
+    ...S.events.map(e => [fmt(e.t), e.kind, e.id, e.name || 'Notanish', e.g, e.a])]), 'Hodisalar');
+  try { extraSheets(wb); } catch (e) {}
+  const blob = new Blob([XLSX.write(wb, {bookType: 'xlsx', type: 'array'})], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const filename = 'task_vision_' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.xlsx';
+  const dl = await dlP;
+  if (dl) {
+    try { await dl.save({filename, data: blob}); note.textContent = 'Excel fayl saqlandi.'; }
+    catch (err) { note.className = 'note err'; note.textContent = err && err.code === 'declined' ? 'Saqlash bekor qilindi.' : 'Bu oynada faylni saqlab bo\'lmadi. Sahifani brauzerda oching.'; }
+  } else {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    note.textContent = 'Excel fayl "Загрузки / Downloads" papkasiga yuklab olindi.';
+  }
+};
+
+// ---- grafiklar
+const GC = {Erkak: '#2f6bff', Ayol: '#e0358a', '?': '#ff4f00'}, GN = {Erkak: 'Erkak', Ayol: 'Ayol', '?': "Noma'lum"}, GORD = ['Erkak', 'Ayol', '?'];
+const FC = {in: '#12a150', out: '#7a5af8'};
+const tlab = t => new Date(t).toLocaleTimeString('uz-UZ', {hour: '2-digit', minute: '2-digit'});
+const emptyC = t => `<div class="cempty">${t}</div>`;
+const niceMax = v => { if (v <= 5) return Math.max(1, v); if (v <= 10) return v % 2 ? v + 1 : v; const p = 10 ** Math.floor(Math.log10(v)); for (const m of [1, 1.5, 2, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return v; };
+const ticksOf = top => top <= 5 ? Array.from({length: top + 1}, (_, i) => i) : [0, top / 2, top];
+const AGES = [['0–17', 0, 17], ['18–24', 18, 24], ['25–34', 25, 34], ['35–44', 35, 44], ['45–54', 45, 54], ['55+', 55, 200]];
+function bins(ts) {
+  if (!ts.length) return null;
+  const now = Date.now(), start = Math.floor(Math.min(...ts) / 60000) * 60000;
+  let size = 60000, nb = Math.max(1, Math.ceil((now - start + 1) / size));
+  if (nb > 30) { size *= Math.ceil(nb / 30); nb = Math.ceil((now - start + 1) / size); }
+  return {start, size, nb};
+}
+function axes(W, H, ml, mt, pw, ph, top, n, lab) {
+  let s = '';
+  for (const v of ticksOf(top)) { const y = mt + ph - v / top * ph; s += `<line class="grid" x1="${ml}" x2="${ml + pw}" y1="${y}" y2="${y}"/><text x="${ml - 8}" y="${y + 4}" text-anchor="end">${Math.round(v * 10) / 10}</text>`; }
+  const bw = pw / n, every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(pw / 64))));
+  for (let i = 0; i < n; i += every) s += `<text x="${ml + i * bw + bw / 2}" y="${H - 4}" text-anchor="middle">${lab(i)}</text>`;
+  return s;
+}
+// ustunli grafik: rows = [{lab, tip, parts:{key:value}}], order va ranglar
+function columns(el, rows, order, colors, aria) {
+  const W = el.clientWidth || 400, H = 220, ml = 34, mr = 8, mt = 10, mb = 26, pw = W - ml - mr, ph = H - mt - mb, n = rows.length;
+  const top = niceMax(Math.max(1, ...rows.map(r => order.reduce((a, k) => a + (r.parts[k] || 0), 0)))), bw = pw / n, gap = Math.max(2, Math.min(10, bw * .25));
+  let s = axes(W, H, ml, mt, pw, ph, top, n, i => rows[i].lab);
+  rows.forEach((r, i) => {
+    let y = mt + ph; const x = ml + i * bw + gap / 2, w = Math.max(1, bw - gap);
+    for (const k of order) { const v = r.parts[k] || 0; if (!v) continue; const h = v / top * ph; s += `<rect x="${x}" y="${y - h}" width="${w}" height="${Math.max(1, h - 2)}" rx="2" fill="${colors[k]}"/>`; y -= h; }
+    s += `<rect class="hit" x="${ml + i * bw}" y="${mt}" width="${bw}" height="${ph}" data-tip="${r.tip}"/>`;
+  });
+  return `<svg width="${W}" height="${H}" role="img" aria-label="${aria}">${s}</svg>`;
+}
+const legendG = () => `<div class="legend">${GORD.map(g => `<span><i style="background:${GC[g]}"></i>${GN[g]}</span>`).join('')}</div>`;
+
+const CH = {
+  gender(el) {
+    const all = curAll(), tot = all.length;
+    if (!tot) { el.innerHTML = emptyC('Odam topilganda jinslar ulushi shu yerda chiqadi.'); return; }
+    const parts = GORD.map(g => ({g, n: cnt(all, g)})).filter(p => p.n), pc = n => Math.round(n / tot * 100);
+    const lead = parts.slice().sort((a, b) => b.n - a.n)[0];
+    el.innerHTML = `<div class="share">${parts.map(p => `<div style="flex:${p.n};background:${GC[p.g]}" data-tip="${GN[p.g]}: ${p.n} (${pc(p.n)}%)"></div>`).join('')}</div>
+      <div class="legend">${parts.map(p => `<span><i style="background:${GC[p.g]}"></i>${GN[p.g]} <b>${p.n}</b> · ${pc(p.n)}%</span>`).join('')}</div>
+      <p class="big">${pc(lead.n)}%<small>${GN[lead.g].toLowerCase()}, jami ${tot} odamdan</small></p>`;
+  },
+  time(el) {
+    const all = curAll(), B = bins(all.map(p => p.first));
+    if (!B) { el.innerHTML = emptyC('Odamlar topilganda har daqiqadagi soni shu yerda chiqadi.'); return; }
+    const sub = el.closest('.panel').querySelector('.sub'); if (sub) sub.textContent = `Har ${B.size === 60000 ? '' : B.size / 60000 + ' '}daqiqada paydo bo'lganlar, jins bo'yicha`;
+    const rows = Array.from({length: B.nb}, (_, i) => ({t: B.start + i * B.size, parts: {Erkak: 0, Ayol: 0, '?': 0}}));
+    for (const p of all) { const i = Math.min(B.nb - 1, Math.floor((p.first - B.start) / B.size)); if (i >= 0) rows[i].parts[gender(p)]++; }
+    rows.forEach(r => { r.lab = tlab(r.t); r.tip = `${r.lab} — erkak ${r.parts.Erkak}, ayol ${r.parts.Ayol}, noma'lum ${r.parts['?']}`; });
+    el.innerHTML = columns(el, rows, GORD, GC, "Vaqt bo'yicha yangi odamlar") + legendG();
+  },
+  hour(el) {
+    const all = curAll();
+    if (!all.length) { el.innerHTML = emptyC('Kun davomida qaysi soatda ko\'proq odam kelgani shu yerda chiqadi.'); return; }
+    const hs = all.map(p => new Date(p.first).getHours()), lo = Math.max(0, Math.min(...hs) - 1), hi = Math.min(23, Math.max(...hs) + 1);
+    const rows = []; for (let h = lo; h <= hi; h++) { const ps = all.filter((p, i) => hs[i] === h), parts = {Erkak: cnt(ps, 'Erkak'), Ayol: cnt(ps, 'Ayol'), '?': cnt(ps, '?')};
+      rows.push({lab: String(h).padStart(2, '0') + ':00', parts, tip: `${String(h).padStart(2, '0')}:00–${String(h).padStart(2, '0')}:59 — ${ps.length} kishi`}); }
+    const peak = rows.reduce((a, b) => (b.parts.Erkak + b.parts.Ayol + b.parts['?']) > (a.parts.Erkak + a.parts.Ayol + a.parts['?']) ? b : a);
+    el.innerHTML = columns(el, rows, GORD, GC, "Soatlar bo'yicha") + legendG() + `<p class="note">Eng gavjum soat: <b>${peak.lab}</b>. Bir necha kun ishlatilsa, bu grafik eng aniq bo'ladi.</p>`;
+  },
+  flow(el) {
+    const ev = S.events.filter(e => e.kind === 'Kirdi' || e.kind === 'Chiqdi'), B = bins(ev.map(e => e.t));
+    if (!B) { el.innerHTML = emptyC('"Kirdi / chiqdi" rejimida chiziqdan o\'tganlar shu yerda chiqadi.'); return; }
+    const cin = Array(B.nb).fill(0), cout = Array(B.nb).fill(0);
+    for (const e of ev) { const i = Math.min(B.nb - 1, Math.floor((e.t - B.start) / B.size)); (e.kind === 'Kirdi' ? cin : cout)[i]++; }
+    for (let i = 1; i < B.nb; i++) { cin[i] += cin[i - 1]; cout[i] += cout[i - 1]; }
+    const W = el.clientWidth || 400, H = 220, ml = 34, mr = 92, mt = 12, mb = 26, pw = W - ml - mr, ph = H - mt - mb;
+    const top = niceMax(Math.max(cin[B.nb - 1], cout[B.nb - 1], 1)), bw = pw / B.nb;
+    const X = i => ml + i * bw + bw / 2, Y = v => mt + ph - v / top * ph;
+    let s = axes(W, H, ml, mt, pw, ph, top, B.nb, i => tlab(B.start + i * B.size));
+    const line = (a, c) => `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" points="${a.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>` +
+      `<circle cx="${X(B.nb - 1)}" cy="${Y(a[B.nb - 1])}" r="4" fill="${c}" stroke="var(--card)" stroke-width="2"/>`;
+    s += line(cout, FC.out) + line(cin, FC.in);
+    let yi = Y(cin[B.nb - 1]), yo = Y(cout[B.nb - 1]);
+    if (Math.abs(yi - yo) < 16) { if (yi <= yo) { yi -= 8; yo += 8; } else { yi += 8; yo -= 8; } }
+    s += `<text class="end" x="${X(B.nb - 1) + 10}" y="${yi + 4}">Kirdi ${cin[B.nb - 1]}</text><text class="end" x="${X(B.nb - 1) + 10}" y="${yo + 4}">Chiqdi ${cout[B.nb - 1]}</text>`;
+    s += `<line class="grid xh" x1="0" x2="0" y1="${mt}" y2="${mt + ph}" style="stroke:var(--ink);opacity:0"/>`;
+    for (let i = 0; i < B.nb; i++) s += `<rect class="hit" data-x="${X(i)}" x="${ml + i * bw}" y="${mt}" width="${bw}" height="${ph}" data-tip="${tlab(B.start + i * B.size)} — kirdi ${cin[i]}, chiqdi ${cout[i]}, ichkarida ${Math.max(cin[i] - cout[i], 0)}"/>`;
+    el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Kirdi va chiqdi">${s}</svg>
+      <div class="legend"><span><i style="background:${FC.in}"></i>Kirdi</span><span><i style="background:${FC.out}"></i>Chiqdi</span></div>`;
+  },
+  agegender(el) {
+    const all = curAll().filter(p => age(p) !== '');
+    if (!all.length) { el.innerHTML = emptyC('Yuzi ko\'ringan odamlar yosh guruhi va jinsi bo\'yicha shu yerda chiqadi.'); return; }
+    const rows = AGES.map(([l, a, b]) => { const ps = all.filter(p => age(p) >= a && age(p) <= b); return {l, m: cnt(ps, 'Erkak'), f: cnt(ps, 'Ayol'), n: ps.length}; });
+    const mx = Math.max(1, ...rows.map(r => r.n)), avg = avgAge(all);
+    el.innerHTML = `<div class="hbars">${rows.map(r => `<span class="lab">${r.l}</span><div class="track" data-tip="${r.l} yosh: erkak ${r.m}, ayol ${r.f}">${r.m ? `<div class="bar" style="width:${r.m / mx * 100}%;background:${GC.Erkak}"></div>` : ''}${r.f ? `<div class="bar" style="width:${r.f / mx * 100}%;background:${GC.Ayol}"></div>` : ''}</div><span class="val">${r.n}</span>`).join('')}</div>
+      <div class="legend"><span><i style="background:${GC.Erkak}"></i>Erkak</span><span><i style="background:${GC.Ayol}"></i>Ayol</span></div>
+      <p class="big">${avg}<small>o'rtacha yosh, ${all.length} kishi</small></p>`;
+  },
+  known(el) {
+    const kn = S.events.filter(e => e.kind === 'Tanildi');
+    if (!kn.length) { el.innerHTML = emptyC(S.known.length ? 'Bazadagi odamlar kameraga tushganda shu yerda sanaladi.' : '"Odamlar" sahifasida yuzlarni bazaga qo\'shing, keyin ular shu yerda sanaladi.'); return; }
+    const c = {}; kn.forEach(e => c[e.name] = (c[e.name] || 0) + 1);
+    const rows = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 10), mx = rows[0][1];
+    el.innerHTML = `<div class="hbars">${rows.map(([n, v]) => `<span class="lab" style="color:var(--ink)">${esc(n)}</span><div class="track" data-tip="${esc(n)}: ${v} marta"><div class="bar" style="width:${v / mx * 100}%"></div></div><span class="val">${v}</span>`).join('')}</div>
+      <p class="note">Bir odam 30 soniyada ko'pi bilan bir marta sanaladi.</p>`;
+  },
+  zones(el) {
+    if (!S.cfg.zones.length) { el.innerHTML = emptyC('"Zonalar" sahifasida do\'kon bo\'limlarini belgilang (masalan: Kassa, Kiyim bo\'limi). Tashriflar va turish vaqti shu yerda chiqadi.'); return; }
+    const rows = zoneRows(), mx = Math.max(1, ...rows.map(r => r.v)), lead = rows[0];
+    const l = rows.filter(r => r.v).sort((a, b) => b.avg - a.avg)[0];
+    el.innerHTML = `<div class="zbars"><span class="h">Zona</span><span class="h">Tashriflar</span><span class="h"></span><span class="h">O'rt. vaqt</span>
+      ${rows.map(r => `<span class="lab">${esc(r.z.name)}</span><div class="track" data-tip="${esc(r.z.name)}: ${r.v} tashrif — erkak ${cnt(r.who, 'Erkak')}, ayol ${cnt(r.who, 'Ayol')}"><div class="bar" style="width:${r.v / mx * 100}%"></div></div><span class="val">${r.v}</span><span class="tm">${r.v ? dur(r.avg) : '—'}</span>`).join('')}</div>
+      ${lead.v ? `<p class="big">${esc(lead.z.name)}<small>eng ko'p borilgan joy</small></p>` : ''}
+      ${l && l !== lead ? `<p class="note">Eng uzoq turilgan joy: <b>${esc(l.z.name)}</b>, o'rtacha ${dur(l.avg)}.</p>` : ''}`;
+  },
+  heat(el) {
+    const hl = heatLayer(.85);
+    if (!hl) { el.innerHTML = emptyC('"Do\'kon tahlili" rejimida kamera ishlaganda odamlar yurgan joylar shu yerda rangli dog\' bo\'lib chiqadi.'); return; }
+    const W = el.clientWidth || 400, ar = S.bg ? S.bg.height / S.bg.width : .75, H = Math.round(W * ar);
+    let c = el.querySelector('canvas');
+    if (!c) { el.innerHTML = `<canvas role="img" aria-label="Issiqlik xaritasi"></canvas><div class="heatkey">kam <span class="g"></span> ko'p</div>`; c = el.querySelector('canvas'); }
+    const dpr = devicePixelRatio || 1; c.width = W * dpr; c.height = H * dpr; c.style.height = H + 'px';
+    const x = c.getContext('2d'); x.scale(dpr, dpr);
+    x.fillStyle = '#2a2c30'; x.fillRect(0, 0, W, H);
+    if (S.bg) { x.filter = 'grayscale(1) opacity(.55)'; x.drawImage(S.bg, 0, 0, W, H); x.filter = 'none'; }
+    x.imageSmoothingEnabled = true; x.filter = `blur(${Math.round(W / 45)}px)`; x.drawImage(hl, 0, 0, W, H); x.filter = 'none';
+    drawZonesOn(x, W, H, 13, 1.5);
+  }
+};
+function renderCharts() {
+  document.querySelectorAll('[data-chart]').forEach(el => { if (el.offsetParent) { try { CH[el.dataset.chart](el); } catch (e) {} } });
+}
+const tip = $('tip');
+document.addEventListener('pointermove', e => {
+  const t = e.target.closest && e.target.closest('[data-tip]'), svg = t && t.closest('svg'), xh = svg && svg.querySelector('.xh');
+  document.querySelectorAll('.xh').forEach(l => { if (l !== xh) l.style.opacity = 0; });
+  if (xh && t.dataset.x) { xh.style.opacity = .35; xh.setAttribute('x1', t.dataset.x); xh.setAttribute('x2', t.dataset.x); }
+  if (!t) { tip.hidden = true; return; }
+  tip.textContent = t.dataset.tip; tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, e.clientX - r.width / 2)) + 'px';
+  tip.style.top = Math.max(8, e.clientY - r.height - 14) + 'px';
+});
+let roT = 0;
+const mainRO = new ResizeObserver(() => { clearTimeout(roT); roT = setTimeout(() => { renderPages(true); pvDraw(); }, 120); });
+mainRO.observe(document.querySelector('.main'));
+setInterval(() => { renderPages(true); pvDraw(); }, 5000);
+
+// ---- sozlamalar: sanash usuli, hajm, xarita, ovoz
+function setSize(sz) {
+  S.cfg.size = sz; saveCfg();
+  const app = document.querySelector('.app'); app.classList.remove('size-s', 'size-m', 'size-l'); app.classList.add('size-' + sz);
+  document.querySelectorAll('[data-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === sz));
+}
+document.querySelectorAll('[data-size]').forEach(b => b.onclick = () => setSize(b.dataset.size));
+function setBy(by) {
+  S.cfg.by = by; saveCfg();
+  document.querySelectorAll('[data-by]').forEach(b => b.setAttribute('aria-pressed', b.dataset.by === by));
+  S.persons.forEach(p => { p.pos = null; p.inZone = false; }); S.tracks.forEach(t => { t.pos = null; t.inZone = false; });
+  S.lastBodies = []; S.alarm = false; render(); renderPages(true); draw();
+}
+document.querySelectorAll('[data-by]').forEach(b => b.onclick = () => setBy(b.dataset.by));
+function syncToggles() { document.querySelectorAll('.heatToggle').forEach(c => c.checked = S.cfg.heatOn !== false); $('soundOn').checked = S.cfg.sound !== false; }
+document.addEventListener('change', e => {
+  if (e.target.classList.contains('heatToggle')) { S.cfg.heatOn = e.target.checked; saveCfg(); syncToggles(); draw(); }
+  if (e.target.id === 'soundOn') { S.cfg.sound = e.target.checked; saveCfg(); }
+});
+const vfEl = $('vf'), fsOn = vfEl.requestFullscreen || vfEl.webkitRequestFullscreen;
+if (!fsOn) $('btnFull').hidden = true;
+$('btnFull').onclick = () => { try { const r = fsOn.call(vfEl); if (r && r.catch) r.catch(() => { $('btnFull').hidden = true; }); } catch (e) { $('btnFull').hidden = true; } };
+$('btnExitFs').onclick = () => { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} };
+
+// ================================================================ QO'SHIMCHA FUNKSIYALAR
+// tarix, xodimlar, kayfiyat, navbat, mijoz yo'li, qaytgan mijozlar, transport, yiqilish, video, Telegram, jadval, kameralar
+Object.assign(S, {vtracks: [], vehicles: [], lastVeh: [], vNext: 1, vehRaw: [], clips: [], qOn: {}, sessionId: Date.now(), retFaces: [], prevAlarm: false, recording: false});
+const OPT_DEF = {excludeStaff: true, vehicles: false, fall: true, returning: false, record: true, blur: false};
+for (const k in OPT_DEF) if (S.cfg[k] === undefined) S.cfg[k] = OPT_DEF[k];
+S.cfg.tg = Object.assign({token: '', chat: '', zone: true, queue: true, fall: true, daily: true, anomaly: true}, S.cfg.tg || {});
+S.cfg.sched = Object.assign({on: false, from: '09:00', to: '21:00'}, S.cfg.sched || {});
+const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k) || ''; sessionStorage.setItem(k, v); } catch (e) { return ''; } };
+function camId() { return ss('tv_cam'); }
+function camName() { return ss('tv_camname') || 'Kamera 1'; }
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const UZM = ['yan', 'fev', 'mar', 'apr', 'may', 'iyun', 'iyul', 'avg', 'sen', 'okt', 'noy', 'dek'], UZW = ['Yak', 'Du', 'Se', 'Chor', 'Pay', 'Ju', 'Shan'];
+const fmtDay = d => { const x = new Date(d + 'T12:00'); return UZW[x.getDay()] + ', ' + x.getDate() + '-' + UZM[x.getMonth()]; };
+const fmtT = t => new Date(t).toLocaleString('uz-UZ');
+const hrs = ms => (ms / 3600000).toFixed(1).replace('.', ',') + ' soat';
+
+// ---- xodimlar
+function staffNames() { return new Set(S.known.filter(k => k.staff).map(k => k.name)); }
+function isStaff(o) { const n = o.isTrack ? o.p && o.p.name : o.name; return !!n && staffNames().has(n); }
+function staffTimes() {
+  const st = {}, names = staffNames();
+  const add = (n, a, b) => { const q = st[n]; st[n] = q ? [Math.min(q[0], a), Math.max(q[1], b)] : [a, b]; };
+  S.persons.forEach(p => { if (p.name && names.has(p.name)) add(p.name, p.first, p.last || p.first); });
+  S.bodies.forEach(t => { if (t.p && t.p.name && names.has(t.p.name)) add(t.p.name, t.first, t.lastSeen); });
+  return st;
+}
+
+// ---- kayfiyat
+const MOODS = {Xursand: '#12a150', Neytral: '#0b8ca3', Norozi: '#7a5af8', Hayron: '#ff4f00'};
+function moodOf(o) {
+  const p = o.isTrack ? o.p : o; if (!p || !p.mood) return null; const m = p.mood;
+  const g = {Xursand: m.happy || 0, Neytral: m.neutral || 0, Norozi: (m.sad || 0) + (m.angry || 0) + (m.disgusted || 0) + (m.fearful || 0), Hayron: m.surprised || 0};
+  return Object.entries(g).sort((a, b) => b[1] - a[1])[0][0];
+}
+function moodCounts(all) { const c = {Xursand: 0, Neytral: 0, Norozi: 0, Hayron: 0}; all.forEach(o => { const m = moodOf(o); if (m) c[m]++; }); return c; }
+
+// ---- qaytib kelgan mijozlar (yuz izi 8-bit ko'rinishda, 14 kun)
+const enc = d => { let s = ''; for (let i = 0; i < 128; i++) s += String.fromCharCode(Math.max(-127, Math.min(127, Math.round(d[i] * 400))) + 128); return btoa(s); };
+const dec = s => { const r = atob(s), f = new Float32Array(128); for (let i = 0; i < 128; i++) f[i] = (r.charCodeAt(i) - 128) / 400; return f; };
+function loadRetFaces() {
+  S.retFaces = []; if (!S.cfg.returning) return;
+  try { const F = JSON.parse(localStorage.getItem('tv_faces') || '{}'), today = dayKey(Date.now());
+    for (const d in F) if (d !== today) for (const sid in F[d]) F[d][sid].forEach(x => S.retFaces.push(dec(x))); } catch (e) {}
+}
+function isReturning(o) {
+  const p = o.isTrack ? o.p : o;
+  if (!p || !S.cfg.returning || !S.retFaces.length || !p.desc || p.desc.length !== 128) return false;
+  if (p.ret === undefined && p.n >= 2) p.ret = S.retFaces.some(f => faceapi.euclideanDistance(p.desc, f) < .45);
+  return !!p.ret;
+}
+
+// ---- tarix (kunlar bo'yicha, har sessiya alohida, keyin jamlanadi)
+let HIST = {days: {}};
+try { HIST = JSON.parse(localStorage.getItem('tv_hist') || '{"days":{}}'); if (!HIST.days) HIST = {days: {}}; } catch (e) {}
+function sessionAgg() {
+  const all = curAll(), hours = Array(24).fill(0); all.forEach(o => hours[new Date(o.first).getHours()]++);
+  const zones = {}; zoneRows().forEach(r => zones[r.z.name] = {v: r.v, d: Math.round(r.avg * r.v / 1000)});
+  return {store: storeName(), cam: camName(), n: all.length, m: cnt(all, 'Erkak'), f: cnt(all, 'Ayol'), u: cnt(all, '?'), in: S.inIds.length, out: S.outIds.length,
+    veh: S.vehicles.length, ret: all.filter(isReturning).length, hours, zones, staff: staffTimes(), moods: moodCounts(all)};
+}
+const sessKey = () => S.sessionId + '|' + camName();
+function saveHistory() {
+  if (!S.events.length) return;
+  const d = dayKey(Date.now()), day = HIST.days[d] || (HIST.days[d] = {sessions: {}});
+  day.sessions[sessKey()] = sessionAgg();
+  srvPost('/api/hist', {day: d, skey: sessKey(), agg: day.sessions[sessKey()]});
+  const keys = Object.keys(HIST.days).sort(); while (keys.length > 60) delete HIST.days[keys.shift()];
+  try { localStorage.setItem('tv_hist', JSON.stringify(HIST)); } catch (e) {}
+  if (S.cfg.returning) {
+    try { const F = JSON.parse(localStorage.getItem('tv_faces') || '{}');
+      F[d] = F[d] || {}; F[d][S.sessionId] = S.persons.filter(p => !isStaff(p) && p.desc && p.desc.length === 128).slice(-300).map(p => enc(p.desc));
+      srvPost('/api/faces', {day: d, sid: String(S.sessionId), list: F[d][S.sessionId]});
+      const fk = Object.keys(F).sort(); while (fk.length > 14) delete F[fk.shift()];
+      localStorage.setItem('tv_faces', JSON.stringify(F)); } catch (e) {}
+  }
+}
+function totalOf(day, storeF) {
+  const t = {n: 0, m: 0, f: 0, u: 0, in: 0, out: 0, veh: 0, ret: 0, hours: Array(24).fill(0), zones: {}, staff: {}, moods: {}, cams: new Set()};
+  if (!day) return t;
+  for (const a of Object.values(day.sessions || {})) {
+    if (storeF && (a.store || 'Asosiy do\'kon') !== storeF) continue;
+    if (a.cam) t.cams.add(a.cam);
+    for (const k of ['n', 'm', 'f', 'u', 'in', 'out', 'veh', 'ret']) t[k] += a[k] || 0;
+    (a.hours || []).forEach((v, i) => t.hours[i] += v);
+    for (const z in a.zones || {}) { const q = t.zones[z] || (t.zones[z] = {v: 0, d: 0}); q.v += a.zones[z].v; q.d += a.zones[z].d; }
+    for (const n in a.staff || {}) { const s = a.staff[n], q = t.staff[n]; t.staff[n] = q ? [Math.min(q[0], s[0]), Math.max(q[1], s[1])] : s.slice(); }
+    for (const m in a.moods || {}) t.moods[m] = (t.moods[m] || 0) + a.moods[m];
+  }
+  return t;
+}
+function dayTotalLive(d, storeF) {
+  if (d === dayKey(Date.now()) && S.events.length && (!storeF || storeF === storeName())) {
+    const day = HIST.days[d] || {sessions: {}};
+    return totalOf({sessions: Object.assign({}, day.sessions, {[sessKey()]: sessionAgg()})}, storeF);
+  }
+  return totalOf(HIST.days[d], storeF);
+}
+function lastDays(n) { const out = []; for (let i = n - 1; i >= 0; i--) { const d = dayKey(Date.now() - i * 86400000); out.push({d, tot: dayTotalLive(d)}); } return out; }
+setInterval(saveHistory, 60000);
+addEventListener('pagehide', saveHistory);
+addEventListener('beforeunload', saveHistory);
+
+// ---- tizim hodisasi, signal, toast
+function logSys(kind, note) { S.events.push({t: Date.now(), kind, id: '—', name: note, g: '', a: ''}); }
+let toastT = 0;
+function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 6000); }
+const lastAlert = {};
+function alertAll(type, kind, text) {
+  logSys(kind, text); beep(); toast(text);
+  if (S.cfg.record && type !== 'anomaly') recordClip(kind);
+  if (S.cfg.tg[type] && Date.now() - (lastAlert[type] || 0) > 60000) { lastAlert[type] = Date.now(); tgSend('DIQQAT: ' + text + '\n' + camName() + ', ' + hhmm(Date.now()), true); }
+  renderPages(true);
+}
+
+// ---- transport
+const VEH = {2: 'Mashina', 3: 'Mototsikl', 5: 'Avtobus', 7: 'Yuk mashinasi'};
+function nmsSimple(list) { const keep = []; list.sort((a, b) => b.s - a.s).forEach(b => { if (keep.every(k => iou(k, b) < .5)) keep.push(b); }); return keep; }
+function trackVehicles(boxes, now) {
+  S.vtracks = S.vtracks.filter(t => now - t.lastSeen < 3000);
+  const used = new Set(), cur = [];
+  for (const b of boxes) {
+    let best = null, bs = .2;
+    for (const t of S.vtracks) { if (used.has(t)) continue; const s = iou(b, t.box); if (s > bs) { bs = s; best = t; } }
+    if (!best) { best = {box: b, hits: 0, id: 0, first: now, lastSeen: now, c: b.c}; S.vtracks.push(best); }
+    used.add(best); best.box = b; best.hits++; best.lastSeen = now;
+    if (best.hits === 3 && !best.id) { best.id = S.vNext++; S.vehicles.push(best); logSys('Transport', (VEH[best.c] || 'Transport') + ' ' + best.id); }
+    if (best.id) cur.push(best);
+  }
+  S.lastVeh = cur;
+}
+
+// ---- har kadrda: kayfiyat, transport, yiqilish, navbat, xavfli zona signali
+function extras(out, bOut, W, H, now) {
+  for (const o of out) {
+    o.p.last = now;
+    if (o.expr && S.expr) { const m = o.p.mood || (o.p.mood = {}); o.p.moodN = (o.p.moodN || 0) + 1;
+      if (o.p.moodN <= 60) for (const k in o.expr) if (typeof o.expr[k] === 'number') m[k] = (m[k] || 0) + o.expr[k]; }
+  }
+  if (S.cfg.vehicles && S.live) trackVehicles(S.vehRaw || [], now); else S.lastVeh = [];
+  if (S.cfg.fall && S.live) for (const {t} of bOut) {
+    const b = t.box, r = b.width / Math.max(1, b.height);
+    if (r > 1.25 && b.height > H * .12) { t.fallSince = t.fallSince || now;
+      if (!t.fallAlert && now - t.fallSince > 2000) { t.fallAlert = true; alertAll('fall', 'Yiqilish ehtimoli', `${label(t)} yotgan holatda, yiqilgan bo'lishi mumkin`); } }
+    else if (r < 1) { t.fallSince = 0; t.fallAlert = false; }
+  }
+  if (S.mode === 'store') for (const z of S.cfg.zones) {
+    if (!(z.q > 0)) continue;
+    const objs = byBody() ? bOut.map(x => x.t) : out.map(x => x.p), n = objs.filter(o => o.zin && o.zin[z.id]).length;
+    if (n > z.q && !S.qOn[z.id]) { S.qOn[z.id] = true; alertAll('queue', 'Navbat: ' + z.name, `${z.name}: navbatda ${n} kishi (chegara ${z.q})`); }
+    else if (n <= z.q) S.qOn[z.id] = false;
+  }
+  if (S.alarm && !S.prevAlarm) alertAll('zone', 'Signal: xavfli zona', 'Xavfli zonaga odam kirdi');
+  S.prevAlarm = S.alarm;
+}
+
+// ---- hodisa videosi
+function recordClip(kind) {
+  if (S.recording || !S.live || !cv.captureStream || typeof MediaRecorder === 'undefined') return;
+  let rec;
+  try {
+    const st = cv.captureStream(15);
+    const mt = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+    rec = new MediaRecorder(st, mt ? {mimeType: mt} : {});
+  } catch (e) { return; }
+  const chunks = [], t0 = Date.now(); S.recording = true;
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    S.recording = false; const type = rec.mimeType || 'video/webm', blob = new Blob(chunks, {type});
+    S.clips.unshift({t: t0, kind, blob, ext: type.includes('mp4') ? 'mp4' : 'webm', url: URL.createObjectURL(blob)});
+    while (S.clips.length > 10) URL.revokeObjectURL(S.clips.pop().url);
+    S.clipsDirty = true; renderPages(true);
+  };
+  rec.start(); setTimeout(() => { try { rec.stop(); } catch (e) {} }, 10000);
+}
+function renderClips() {
+  const el = $('clips'); if (!S.clipsDirty && el.dataset.n === String(S.clips.length)) return;
+  S.clipsDirty = false; el.dataset.n = S.clips.length;
+  el.innerHTML = S.clips.length ? S.clips.map((c, i) => `<div class="clip"><video src="${c.url}" controls muted playsinline preload="metadata"></video><div class="row"><span>${hhmm(c.t)} · ${esc(c.kind)}</span><button type="button" data-clip="${i}">Yuklab olish</button></div></div>`).join('')
+    : emptyC(S.cfg.record ? 'Hali video yo\'q. Signal chalinganda shu yerda paydo bo\'ladi.' : 'Video yozish o\'chiq. Sozlamalarda "Hodisa videosi"ni yoqing.');
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-clip]'); if (!b) return; const c = S.clips[+b.dataset.clip]; if (!c) return;
+  const filename = 'hodisa_' + new Date(c.t).toISOString().slice(0, 19).replace(/[-:T]/g, '') + '.' + c.ext, dl = await dlP;
+  if (dl) { try { await dl.save({filename, data: c.blob}); } catch (err) {} }
+  else { const a = document.createElement('a'); a.href = c.url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); }
+});
+
+// ---- Telegram
+async function tgSend(text, photo) {
+  const {token, chat} = S.cfg.tg; if (!token || !chat) return 'not_set';
+  if (!/^\d+:[\w-]+$/.test(token)) return 'err:token';
+  const base = 'https://api.telegram.org/bot' + token;
+  try {
+    if (photo && S.live && cv.width) {
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .8)), fd = new FormData();
+      fd.append('chat_id', chat); fd.append('caption', text.slice(0, 1000)); fd.append('photo', blob, 'kadr.jpg');
+      const r = await fetch(base + '/sendPhoto', {method: 'POST', body: fd}); return r.ok ? 'ok' : 'err:' + r.status;
+    }
+    const r = await fetch(base + '/sendMessage', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({chat_id: chat, text: text.slice(0, 4000)})});
+    return r.ok ? 'ok' : 'err:' + r.status;
+  } catch (e) { return 'net'; }
+}
+const tgMsg = r => r === 'ok' ? 'Xabar yuborildi.' : r === 'not_set' ? 'Avval Sozlamalarda bot tokeni va chat ID ni kiriting.'
+  : r === 'net' ? 'Telegramga ulanib bo\'lmadi. Internetni tekshiring. Claude sahifasida bu ishlamaydi, faqat kompyuterdagi saytda.'
+  : 'Telegram xato qaytardi (' + r + '). Token va chat ID ni tekshiring, botga avval /start yozing.';
+function reportText() { renderReport(); return $('summary').innerText; }
+$('btnTgSave').onclick = () => { S.cfg.tg.token = $('tgToken').value.trim(); S.cfg.tg.chat = $('tgChat').value.trim(); saveCfg(); $('tgNote').textContent = 'Saqlandi.'; };
+$('btnTgTest').onclick = async () => { $('btnTgSave').onclick(); $('tgNote').textContent = 'Yuborilmoqda…'; $('tgNote').textContent = tgMsg(await tgSend('Task Vision: sinov xabari (' + camName() + ')', false)); };
+$('btnTgReport').onclick = async () => { saveHistory(); const n = $('xlsNote'); n.hidden = false; n.className = 'note'; n.textContent = 'Yuborilmoqda…'; n.textContent = tgMsg(await tgSend('Hisobot (' + camName() + ')\n\n' + reportText(), false)); };
+$('btnPdf').onclick = () => { try { window.print(); } catch (e) {} };
+if (window.claude) $('btnPdf').hidden = true;
+
+// ---- ish jadvali
+function inWin() {
+  const {from, to} = S.cfg.sched, d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+  const p = s => { const [h, mm] = String(s || '0:0').split(':').map(Number); return h * 60 + (mm || 0); };
+  const a = p(from), b = p(to); return a <= b ? m >= a && m < b : m >= a || m < b;
+}
+setInterval(async () => {
+  if (!S.cfg.sched.on || !S.ready) return;
+  if (inWin() && !S.live && !S.autoBusy) { S.autoBusy = true; S.auto = true; await startLive(); S.autoBusy = false; }
+  else if (!inWin() && S.live && S.auto) {
+    S.auto = false; stopLive(); saveHistory(); status('Ish vaqti tugadi, kamera o\'chirildi. Hisobot saqlandi.', 'ok');
+    if (S.cfg.tg.daily) tgSend('Kunlik hisobot (' + camName() + ', ' + dayKey(Date.now()) + ')\n\n' + reportText(), false);
+  }
+}, 30000);
+
+// ---- sozlamalar
+function syncOpts() {
+  document.querySelectorAll('.opt').forEach(c => c.checked = !!S.cfg[c.dataset.opt]);
+  document.querySelectorAll('.tgopt').forEach(c => c.checked = !!S.cfg.tg[c.dataset.tg]);
+  $('tgToken').value = S.cfg.tg.token; $('tgChat').value = S.cfg.tg.chat;
+  $('schedOn').checked = S.cfg.sched.on; $('schedFrom').value = S.cfg.sched.from; $('schedTo').value = S.cfg.sched.to;
+  $('camName').value = camName();
+}
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.classList.contains('opt')) { S.cfg[t.dataset.opt] = t.checked; saveCfg(); if (t.dataset.opt === 'returning') loadRetFaces(); S.clipsDirty = true; renderPages(true); }
+  if (t.classList.contains('tgopt')) { S.cfg.tg[t.dataset.tg] = t.checked; saveCfg(); }
+  if (t.classList.contains('qin')) { const z = S.cfg.zones[+t.dataset.qz]; if (z) { z.q = Math.max(0, Math.min(99, +t.value || 0)); saveCfg(); } }
+  if (['schedOn', 'schedFrom', 'schedTo'].includes(t.id)) { S.cfg.sched = {on: $('schedOn').checked, from: $('schedFrom').value || '09:00', to: $('schedTo').value || '21:00'}; saveCfg(); }
+  if (t.id === 'camSel') { ss('tv_cam', t.value); if (S.live) { stopLive(); setTimeout(startLive, 300); } }
+  if (t.id === 'camName') { saveHistory(); ss('tv_camname', t.value.trim().slice(0, 30) || 'Kamera 1'); }
+});
+async function fillCams() {
+  try {
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'), sel = $('camSel'), cur = camId();
+    sel.innerHTML = '<option value="">Avtomatik</option>' + cams.map((c, i) => `<option value="${esc(c.deviceId)}">${esc(c.label || 'Kamera ' + (i + 1))}</option>`).join('');
+    sel.value = cur;
+  } catch (e) {}
+}
+document.addEventListener('click', e => { if (e.target.closest('.nav[data-page="sozlamalar"]')) fillCams(); });
+twoClick($('btnClearHist'), 'Tarixni tozalash', () => { if (SRV.on && SRV.user) api('DELETE', '/api/hist').catch(() => {}); HIST = {days: {}}; try { localStorage.removeItem('tv_hist'); localStorage.removeItem('tv_faces'); } catch (e) {} S.retFaces = []; renderPages(true); });
+
+// ---- qo'shimcha KPI, sahifalar, grafiklar, Excel
+function extraKpis() {
+  let s = ''; const all = curAll(), mc = moodCounts(all), mt = Object.values(mc).reduce((a, b) => a + b, 0);
+  if (mt) s += kpi('Mamnunlik', Math.round(mc.Xursand / mt * 100) + '%', `${mt} mijoz yuz ifodasidan`);
+  if (S.cfg.returning) s += kpi('Qaytgan mijozlar', all.filter(isReturning).length, 'avvalgi kunlarda ham kelgan');
+  if (S.cfg.vehicles) s += kpi('Transport', S.vehicles.length, `hozir kadrda ${S.lastVeh.length}`);
+  const y = totalOf(HIST.days[dayKey(Date.now() - 86400000)]);
+  if (y.n) { const ch = Math.round((all.length - y.n) / y.n * 100); s += kpi('Kechagiga nisbatan', `<span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : ''}${ch}%</span>`, `kecha ${y.n} mijoz`); }
+  const q = S.cfg.zones.filter(z => S.qOn[z.id]); if (q.length) s += kpi('Navbat', esc(q[0].name), 'chegaradan oshdi');
+  return s;
+}
+let histDays = 7;
+document.querySelectorAll('#histSeg button').forEach(b => b.onclick = () => { histDays = +b.dataset.days; document.querySelectorAll('#histSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderPages(true); });
+const split3 = t => `erkak ${t.m} · ayol ${t.f}`;
+function renderHistory() {
+  const days = lastDays(histDays), today = days[days.length - 1].tot, yest = days.length > 1 ? days[days.length - 2].tot : null;
+  const sum = days.reduce((a, x) => a + x.tot.n, 0), withData = days.filter(x => x.tot.n), avg = withData.length ? Math.round(sum / withData.length) : 0;
+  const best = withData.slice().sort((a, b) => b.tot.n - a.tot.n)[0], ch = yest && yest.n ? Math.round((today.n - yest.n) / yest.n * 100) : null;
+  $('histKpis').innerHTML = kpi('Bugun', today.n, split3(today)) + kpi('Kecha', yest && yest.n ? yest.n : '—', yest && yest.n ? split3(yest) : 'ma\'lumot yo\'q') +
+    kpi('O\'zgarish', ch === null ? '—' : `<span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '+' : ''}${ch}%</span>`, 'kechagiga nisbatan') +
+    kpi(`${histDays} kunda jami`, sum, `kuniga o'rtacha ${avg}`) + kpi('Eng gavjum kun', best ? fmtDay(best.d) : '—', best ? best.tot.n + ' mijoz' : '') +
+    kpi('Qaytgan mijozlar', days.reduce((a, x) => a + x.tot.ret, 0), S.cfg.returning ? 'davr bo\'yicha' : 'sozlamalarda o\'chiq');
+  $('histTable').innerHTML = days.slice().reverse().map(x => `<tr><td>${fmtDay(x.d)}</td><td class="n"><b>${x.tot.n}</b></td><td class="n">${x.tot.m}</td><td class="n">${x.tot.f}</td><td class="n">${x.tot.in}</td><td class="n">${x.tot.out}</td><td class="n">${x.tot.ret}</td><td class="n">${x.tot.veh}</td><td>${esc([...x.tot.cams].join(', ') || '—')}</td></tr>`).join('');
+  $('histNote').textContent = `${Object.keys(HIST.days).length} kunlik ma'lumot saqlangan`;
+}
+function renderStaff() {
+  const names = [...staffNames()], today = dayTotalLive(dayKey(Date.now())).staff, now = Date.now();
+  $('staffToday').innerHTML = names.length ? names.map(n => {
+    const s = today[n];
+    if (!s) return `<tr><td><b>${esc(n)}</b></td><td>—</td><td>—</td><td class="n">—</td><td><span class="tag">Kelmagan</span></td></tr>`;
+    const here = now - s[1] < 120000;
+    return `<tr><td><b>${esc(n)}</b></td><td class="t">${tlab(s[0])}</td><td class="t">${tlab(s[1])}</td><td class="n">${hrs(s[1] - s[0])}</td><td><span class="tag"${here ? ' style="background:rgba(18,161,80,.15)"' : ''}>${here ? 'Ishda' : 'Ketgan'}</span></td></tr>`;
+  }).join('') : '<tr><td colspan="5" style="color:var(--mut);white-space:normal">Hali xodim yo\'q. "Odamlar" sahifasida bazadagi odam yonidagi "Xodim deb belgilash" tugmasini bosing.</td></tr>';
+  const rows = [];
+  lastDays(30).reverse().forEach(x => { for (const n in x.tot.staff) { const s = x.tot.staff[n]; rows.push(`<tr><td>${fmtDay(x.d)}</td><td>${esc(n)}</td><td class="t">${tlab(s[0])}</td><td class="t">${tlab(s[1])}</td><td class="n">${hrs(s[1] - s[0])}</td></tr>`); } });
+  $('staffHist').innerHTML = rows.join('') || '<tr><td colspan="5" style="color:var(--mut)">Hali davomat yo\'q.</td></tr>';
+}
+function renderExtras() {
+  if (visible('tarix')) renderHistory();
+  if (visible('xodimlar')) renderStaff();
+  if (visible('hodisalar')) renderClips();
+  renderMore();
+  if (visible('sozlamalar')) $('histInfo').textContent = `${Object.keys(HIST.days).length} kunlik natija saqlangan (60 kungacha). Har daqiqada yangilanadi.`;
+}
+Object.assign(CH, {
+  mood(el) {
+    const mc = moodCounts(curAll()), tot = Object.values(mc).reduce((a, b) => a + b, 0);
+    if (!tot) { el.innerHTML = emptyC('Mijozlarning yuzi ko\'ringanda kayfiyati shu yerda chiqadi.'); return; }
+    const parts = Object.entries(mc).filter(([, n]) => n), pc = n => Math.round(n / tot * 100);
+    el.innerHTML = `<div class="share">${parts.map(([k, n]) => `<div style="flex:${n};background:${MOODS[k]}" data-tip="${k}: ${n} (${pc(n)}%)"></div>`).join('')}</div>
+      <div class="legend">${parts.map(([k, n]) => `<span><i style="background:${MOODS[k]}"></i>${k} <b>${n}</b> · ${pc(n)}%</span>`).join('')}</div>
+      <p class="big">${pc(mc.Xursand)}%<small>mamnunlik indeksi (xursand mijozlar ulushi)</small></p>`;
+  },
+  funnel(el) {
+    const all = curAll();
+    if (!S.cfg.zones.length || !all.length) { el.innerHTML = emptyC('Zonalar belgilanib, "Do\'kon tahlili" rejimi ishlaganda mijozlar qaysi bo\'limlarga borgani shu yerda chiqadi.'); return; }
+    const steps = [{l: 'Barcha mijozlar', n: all.length}, ...S.cfg.zones.map(z => ({l: z.name, n: all.filter(o => o.path && o.path.includes(z.id)).length}))];
+    const paths = {};
+    all.forEach(o => { if (!o.path || !o.path.length) return; const k = o.path.filter((z, i, a) => z !== a[i - 1]).map(id => (S.cfg.zones.find(z => z.id === id) || {name: '?'}).name).join(' → '); paths[k] = (paths[k] || 0) + 1; });
+    const top = Object.entries(paths).sort((a, b) => b[1] - a[1]).slice(0, 4), pc = n => Math.round(n / steps[0].n * 100);
+    el.innerHTML = `<div class="hbars">${steps.map(s => `<span class="lab" style="color:var(--ink)">${esc(s.l)}</span><div class="track" data-tip="${esc(s.l)}: ${s.n} mijoz (${pc(s.n)}%)"><div class="bar" style="width:${pc(s.n)}%"></div></div><span class="val">${pc(s.n)}%</span>`).join('')}</div>
+      ${top.length ? `<p class="note" style="margin-top:14px"><b>Eng ko'p yo'llar:</b><br>${top.map(([k, v]) => `${esc(k)} — ${v} kishi`).join('<br>')}</p>` : ''}`;
+  },
+  veh(el) {
+    if (!S.cfg.vehicles) { el.innerHTML = emptyC('Sozlamalarda "Transportni sanash"ni yoqing.'); return; }
+    const B = bins(S.vehicles.map(v => v.first));
+    if (!B) { el.innerHTML = emptyC('Kamerada mashina ko\'ringanda shu yerda sanaladi.'); return; }
+    const VC = {'Mashina': '#5b5f66', 'Mototsikl': '#ff4f00', 'Avtobus': '#12a150', 'Yuk mashinasi': '#7a5af8'};
+    const rows = Array.from({length: B.nb}, (_, i) => ({t: B.start + i * B.size, parts: {}}));
+    S.vehicles.forEach(v => { const r = rows[Math.min(B.nb - 1, Math.floor((v.first - B.start) / B.size))], k = VEH[v.c] || 'Mashina'; r.parts[k] = (r.parts[k] || 0) + 1; });
+    rows.forEach(r => { r.lab = tlab(r.t); r.tip = r.lab + ' — ' + (Object.entries(r.parts).map(([k, v]) => k.toLowerCase() + ' ' + v).join(', ') || '0'); });
+    el.innerHTML = columns(el, rows, Object.keys(VC), VC, 'Transport') + `<div class="legend">${Object.keys(VC).map(k => `<span><i style="background:${VC[k]}"></i>${k}</span>`).join('')}</div><p class="big">${S.vehicles.length}<small>jami transport</small></p>`;
+  },
+  days(el) {
+    const days = lastDays(histDays);
+    if (!days.some(x => x.tot.n)) { el.innerHTML = emptyC('Har kuni natijalar avtomatik saqlanadi. Bir necha kundan keyin shu yerda kunlar solishtiriladi.'); return; }
+    const rows = days.map(x => ({lab: x.d.slice(8) + '.' + x.d.slice(5, 7), parts: {Erkak: x.tot.m, Ayol: x.tot.f, '?': x.tot.u}, tip: `${fmtDay(x.d)} — ${x.tot.n} mijoz: erkak ${x.tot.m}, ayol ${x.tot.f}`}));
+    el.innerHTML = columns(el, rows, GORD, GC, "Kunlar bo'yicha mijozlar") + legendG();
+  },
+  histhours(el) {
+    const h = Array(24).fill(0); lastDays(histDays).forEach(x => x.tot.hours.forEach((v, i) => h[i] += v));
+    const nz = h.map((v, i) => v ? i : -1).filter(i => i >= 0);
+    if (!nz.length) { el.innerHTML = emptyC('Tanlangan davrda hali ma\'lumot yo\'q.'); return; }
+    const rows = []; for (let i = nz[0]; i <= nz[nz.length - 1]; i++) rows.push({lab: String(i).padStart(2, '0'), parts: {v: h[i]}, tip: `${String(i).padStart(2, '0')}:00–${String(i).padStart(2, '0')}:59 — ${h[i]} kishi`});
+    const pk = rows.reduce((a, b) => b.parts.v > a.parts.v ? b : a);
+    el.innerHTML = columns(el, rows, ['v'], {v: '#5b5f66'}, "Soatlar bo'yicha") + `<p class="note">Eng gavjum soat: <b>${pk.lab}:00</b> (${pk.parts.v} kishi).</p>`;
+  }
+});
+function extraSheets(wb) {
+  const days = lastDays(30).filter(x => x.tot.n || x.tot.in || x.tot.veh);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Sana', 'Mijozlar', 'Erkak', 'Ayol', "Noma'lum", 'Kirdi', 'Chiqdi', 'Qaytgan', 'Transport', 'Kameralar'],
+    ...days.map(x => [x.d, x.tot.n, x.tot.m, x.tot.f, x.tot.u, x.tot.in, x.tot.out, x.tot.ret, x.tot.veh, [...x.tot.cams].join(', ')])]), 'Tarix (kunlar)');
+  const att = []; lastDays(30).forEach(x => { for (const n in x.tot.staff) { const s = x.tot.staff[n]; att.push([x.d, n, tlab(s[0]), tlab(s[1]), +((s[1] - s[0]) / 3600000).toFixed(2)]); } });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Sana', 'Ism', 'Kelgan', 'Ketgan', 'Soat'], ...att]), 'Davomat');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Kayfiyat', 'Mijozlar'], ...Object.entries(moodCounts(curAll()))]), 'Kayfiyat');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['ID', 'Turi', 'Birinchi ko\'rilgan', 'Oxirgi ko\'rilgan'], ...S.vehicles.map(v => [v.id, VEH[v.c] || 'Transport', fmtT(v.first), fmtT(v.lastSeen)])]), 'Transport');
+  const paths = {}; curAll().forEach(o => { if (!o.path || !o.path.length) return; const k = o.path.filter((z, i, a) => z !== a[i - 1]).map(id => (S.cfg.zones.find(z => z.id === id) || {name: '?'}).name).join(' → '); paths[k] = (paths[k] || 0) + 1; });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Mijoz yo'li", 'Mijozlar'], ...Object.entries(paths).sort((a, b) => b[1] - a[1])]), "Mijoz yo'llari");
+}
+syncOpts(); loadRetFaces(); fillCams();
+
+
+// ================================================================ SERVER, LOGIN, SAVDO, FILIALLAR, PROGNOZ, AI, TIL, TEMA, QO'LLANMA
+const SRV = {on: false, user: null, info: null};
+const ROLE_N = {admin: 'Administrator', menejer: 'Menejer', kuzatuvchi: 'Kuzatuvchi'};
+if (S.cfg.perStaff === undefined) S.cfg.perStaff = 20;
+function storeName() { try { return localStorage.getItem('tv_store') || 'Asosiy do\'kon'; } catch (e) { return 'Asosiy do\'kon'; } }
+const encU = encodeURIComponent;
+async function api(method, path, body) {
+  const r = await fetch(path, {method, credentials: 'same-origin', headers: body ? {'Content-Type': 'application/json'} : {}, body: body ? JSON.stringify(body) : undefined});
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const err = new Error(j.error || ('HTTP ' + r.status)); err.status = r.status; throw err; }
+  return j;
+}
+function srvPost(path, body) { if (SRV.on && SRV.user) api('POST', path, body).catch(() => {}); }
+const syncT = {};
+function sharedCfg() { const c = Object.assign({}, S.cfg); delete c.tg; delete c.size; return c; }
+function syncUp(key) {
+  if (!SRV.on || !SRV.user || SRV.user.role === 'kuzatuvchi') return;
+  clearTimeout(syncT[key]);
+  syncT[key] = setTimeout(() => api('PUT', '/api/state/' + key + '?store=' + encU(storeName()), key === 'cfg' ? sharedCfg() : S.known).catch(() => {}), 800);
+}
+
+// ---- server va login
+async function srvBoot() {
+  let st;
+  try { const r = await fetch('/api/status', {credentials: 'same-origin'}); if (!r.ok) return; st = await r.json(); if (!st || !st.tv) return; } catch (e) { return; }
+  SRV.on = true; SRV.info = st; document.body.classList.add('srv');
+  if (st.setup_needed) return showAuth('setup');
+  if (!st.user) return showAuth('login');
+  await afterLogin(st.user);
+}
+function showAuth(mode) {
+  $('auth').hidden = false; $('auth').dataset.mode = mode; $('authErr').textContent = '';
+  $('authTitle').textContent = tr(mode === 'setup' ? 'Administrator yaratish' : 'Kirish');
+  $('authSub').textContent = mode === 'setup' ? 'Birinchi ishga tushirish. Administrator login va parolini o\'ylab toping (parol kamida 6 belgi).' : 'Davom etish uchun login va parolingizni kiriting.';
+  $('authBtn').textContent = tr(mode === 'setup' ? 'Yaratish va kirish' : 'Kirish');
+  $('aPass').autocomplete = mode === 'setup' ? 'new-password' : 'current-password';
+  setTimeout(() => $('aUser').focus(), 50);
+}
+$('authForm').onsubmit = async e => {
+  e.preventDefault(); $('authErr').textContent = '';
+  const body = {username: $('aUser').value.trim(), password: $('aPass').value};
+  try { const r = await api('POST', $('auth').dataset.mode === 'setup' ? '/api/setup' : '/api/login', body); $('aPass').value = ''; await afterLogin(r.user); }
+  catch (err) { $('authErr').textContent = err.message; }
+};
+async function afterLogin(u) {
+  SRV.user = u; $('auth').hidden = true; document.body.dataset.role = u.role;
+  $('userBox').hidden = false; $('userInfo').textContent = u.username + ' · ' + tr(ROLE_N[u.role]);
+  try {
+    const s = await api('GET', '/api/state?store=' + encU(storeName()));
+    if (s.cfg) { const keep = {tg: S.cfg.tg, size: S.cfg.size}; Object.assign(S.cfg, s.cfg, keep); try { localStorage.setItem('tv_cfg', JSON.stringify(S.cfg)); } catch (e) {} }
+    else syncUp('cfg');
+    if (s.known) { S.known = s.known; try { localStorage.setItem('tv_known', JSON.stringify(S.known)); } catch (e) {} }
+    else if (S.known.length) syncUp('known');
+  } catch (e) {}
+  try {
+    const h = await api('GET', '/api/hist?days=400');
+    for (const d in HIST.days) for (const k in HIST.days[d].sessions) {  // shu brauzerdagi eski tarixni serverga ko'chiramiz
+      if (!h.days[d] || !h.days[d].sessions[k]) { srvPost('/api/hist', {day: d, skey: k, agg: HIST.days[d].sessions[k]}); (h.days[d] = h.days[d] || {sessions: {}}).sessions[k] = HIST.days[d].sessions[k]; }
+    }
+    HIST = h;
+  } catch (e) {}
+  try { if (S.cfg.returning) { const F = await api('GET', '/api/faces'); localStorage.setItem('tv_faces', JSON.stringify(F)); loadRetFaces(); } } catch (e) {}
+  await loadSales();
+  syncOpts(); setHint(); renderKnown(); setBy(S.cfg.by || 'body'); loadAdmin(); renderPages(true);
+}
+$('btnLogout').onclick = async () => { saveHistory(); try { await api('POST', '/api/logout'); } catch (e) {} location.reload(); };
+
+// ---- akkaunt va administrator
+async function loadAdmin() {
+  $('acctInfo').textContent = SRV.on && SRV.user ? `${SRV.user.username} · ${tr(ROLE_N[SRV.user.role])}` : tr('Server rejimi o\'chiq: ma\'lumotlar faqat shu brauzerda saqlanadi.');
+  renderRemote();
+  if (!SRV.on || !SRV.user || SRV.user.role !== 'admin') { renderPos(); return; }
+  try {
+    const [us, st] = await Promise.all([api('GET', '/api/users'), api('GET', '/api/settings')]);
+    $('usersTable').innerHTML = us.users.map(x => `<tr><td><b>${esc(x.username)}</b></td><td>${esc(tr(ROLE_N[x.role] || x.role))}</td><td class="t">${esc(x.created.slice(0, 10))}</td><td class="n">${x.id === SRV.user.id ? '' : `<button type="button" data-udel="${x.id}">${tr('O\'chirish')}</button>`}</td></tr>`).join('');
+    $('retDays').value = st.retention_days; $('faceDays').value = st.faces_days;
+    $('aiKeyNote').textContent = st.ai_set ? 'Kalit saqlangan.' : 'Kalit kiritilmagan.';
+    SRV.pos = st.pos_key; renderPos();
+  } catch (e) {}
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-udel]'); if (!b) return;
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = tr('Ha, o\'chirish'); return; }
+  try { await api('DELETE', '/api/users/' + b.dataset.udel); loadAdmin(); } catch (err) { $('userNote').textContent = err.message; }
+});
+$('userForm').onsubmit = async e => {
+  e.preventDefault(); const n = $('userNote');
+  try { await api('POST', '/api/users', {username: $('uName').value.trim(), password: $('uPass').value, role: $('uRole').value}); $('uName').value = $('uPass').value = ''; n.textContent = 'Foydalanuvchi qo\'shildi.'; loadAdmin(); }
+  catch (err) { n.textContent = err.message; }
+};
+$('pwForm').onsubmit = async e => {
+  e.preventDefault(); const n = $('pwNote');
+  if (!SRV.on) { n.textContent = 'Parol faqat server rejimida bor.'; return; }
+  try { await api('POST', '/api/password', {old: $('pwOld').value, new: $('pwNew').value}); $('pwOld').value = $('pwNew').value = ''; n.textContent = 'Parol o\'zgartirildi.'; }
+  catch (err) { n.textContent = err.message; }
+};
+$('srvForm').onsubmit = async e => {
+  e.preventDefault(); const n = $('srvNote'), body = {retention_days: +$('retDays').value || 90, faces_days: +$('faceDays').value || 14};
+  if ($('aiKey').value.trim()) body.ai_key = $('aiKey').value.trim();
+  try { await api('PUT', '/api/settings', body); $('aiKey').value = ''; n.textContent = 'Saqlandi. Muddati o\'tgan ma\'lumotlar o\'chirildi.'; loadAdmin(); }
+  catch (err) { n.textContent = err.message; }
+};
+function renderRemote() {
+  const el = $('remoteInfo');
+  if (!SRV.on) { el.innerHTML = `<p>${esc(tr('Masofadan kirish uchun saytni sayt.bat orqali (server rejimida) ishga tushiring.'))}</p>`; return; }
+  const ips = SRV.info.ips || [], port = SRV.info.port || 8000;
+  el.innerHTML = `<p><b>Bitta Wi-Fi tarmog'ida</b> (telefon, planshet, boshqa kompyuter):</p>${ips.length ? ips.map(ip => `<p><code>http://${esc(ip)}:${port}</code></p>`).join('') : '<p>Tarmoq manzili topilmadi.</p>'}
+    <p class="note">Windows birinchi marta ruxsat so'rasa, "Разрешить доступ" ni bosing. Telefonda shu manzilni brauzerda oching va login bilan kiring.</p>
+    <p style="margin-top:12px"><b>Internet orqali</b> (boshqa shahardan): Cloudflare Tunnel kabi xizmatdan foydalaning, masalan <code>cloudflared tunnel --url http://localhost:${port}</code>. U https manzil beradi. Kuchli parol qo'ying va bu manzilni hech kimga bermang.</p>`;
+}
+function renderPos() {
+  const el = $('posInfo');
+  if (!SRV.on) { el.innerHTML = '<p class="note">Kassa API faqat server rejimida ishlaydi (sayt.bat). Hozircha savdoni qo\'lda yoki CSV/Excel fayl bilan kiriting.</p>'; return; }
+  if (!SRV.user || SRV.user.role !== 'admin') { el.innerHTML = '<p class="note">API kalitini administrator ko\'radi.</p>'; return; }
+  const ip = (SRV.info.ips || [])[0] || 'localhost', url = `http://${ip}:${SRV.info.port || 8000}/api/pos`;
+  el.innerHTML = `<p>Manzil: <code>${esc(url)}</code></p><p>Sarlavha: <code>X-API-Key: ${esc(SRV.pos || '')}</code></p>
+    <p class="note">Har bir chek uchun POST JSON: <code>{"store": "${esc(storeName())}", "amount": 125000}</code><br>yoki soatlik yig'indi: <code>{"day": "2026-12-01", "hour": 14, "receipts": 23, "revenue": 1850000}</code></p>
+    <p class="note">Kassa dasturingizni sozlovchi dasturchiga shu ma'lumotni bering. Kalitni sir saqlang.</p>
+    <div class="foot"><button type="button" id="btnRegenPos">Yangi kalit yaratish</button></div>`;
+  $('btnRegenPos').onclick = async () => { try { await api('PUT', '/api/settings', {regen_pos: true}); loadAdmin(); } catch (e) {} };
+}
+
+// ---- zaxira nusxa
+$('btnBackup').onclick = async () => {
+  const n = $('bkNote'); let data, name = 'taskvision_zaxira_' + dayKey(Date.now()) + '.json';
+  try {
+    if (SRV.on) data = await api('GET', '/api/backup');
+    else { data = {version: 1, local: true}; for (const k of ['tv_cfg', 'tv_known', 'tv_hist', 'tv_faces', 'tv_sales']) data[k] = localStorage.getItem(k); }
+  } catch (err) { n.textContent = err.message; return; }
+  const blob = new Blob([JSON.stringify(data)], {type: 'application/json'}), dl = await dlP;
+  if (dl) { try { await dl.save({filename: name, data: blob}); n.textContent = 'Zaxira saqlandi.'; } catch (e) { n.textContent = 'Saqlanmadi.'; } }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); n.textContent = 'Zaxira yuklab olindi.'; }
+};
+$('restoreIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; const n = $('bkNote');
+  try {
+    const data = JSON.parse(await f.text());
+    if (data.local) { for (const k of ['tv_cfg', 'tv_known', 'tv_hist', 'tv_faces', 'tv_sales']) if (data[k]) localStorage.setItem(k, data[k]); }
+    else if (SRV.on) await api('POST', '/api/restore', data);
+    else { n.textContent = 'Bu server zaxirasi. Uni server rejimida tiklang.'; return; }
+    n.textContent = 'Tiklandi. Sahifa qayta yuklanmoqda…'; saveHistory = () => {}; setTimeout(() => location.reload(), 800);
+  } catch (err) { n.textContent = 'Fayl o\'qilmadi: ' + err.message; }
+};
+
+// ---- yuzlarni xiralashtirish (kamera tasviri, video va Telegram rasmlarida)
+function blurFaces(src, W, H) {
+  if (!S.cfg.blur) return;
+  for (const o of S.last) {
+    if (o.p && o.p.name) continue;  // bazadagi odamlar xiralashtirilmaydi
+    const b = o.box, pad = b.width * .25;
+    ctx.save(); ctx.beginPath(); ctx.rect(b.x - pad, b.y - pad, b.width + pad * 2, b.height + pad * 2); ctx.clip();
+    ctx.filter = `blur(${Math.max(8, Math.round(b.width / 6))}px)`; ctx.drawImage(src, 0, 0, W, H); ctx.restore();
+  }
+}
+
+// ---- savdo va konversiya
+S.sales = [];
+async function loadSales() {
+  if (SRV.on && SRV.user) { try { S.sales = (await api('GET', '/api/sales?days=400')).rows; } catch (e) {} }
+  else { try { S.sales = JSON.parse(localStorage.getItem('tv_sales') || '[]'); } catch (e) { S.sales = []; } }
+}
+async function addSales(rows) {
+  if (SRV.on && SRV.user) { await api('POST', '/api/sales', {rows}); await loadSales(); }
+  else {
+    for (const r of rows) { const i = S.sales.findIndex(x => x.day === r.day && x.hour === r.hour && x.store === r.store); if (i >= 0) S.sales[i] = r; else S.sales.push(r); }
+    try { localStorage.setItem('tv_sales', JSON.stringify(S.sales)); } catch (e) {}
+  }
+  renderPages(true);
+}
+function salesOf(d, store) {
+  const rs = S.sales.filter(r => r.day === d && (!store || r.store === store)), hourly = rs.filter(r => r.hour >= 0), src = hourly.length ? hourly : rs;
+  return {receipts: src.reduce((a, r) => a + r.receipts, 0), revenue: src.reduce((a, r) => a + r.revenue, 0), hourly};
+}
+const fmtSum = n => Math.round(n).toLocaleString('ru-RU') + ' so\'m';
+const fmtShort = n => n >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' mlrd so\'m' : n >= 1e6 ? (n / 1e6).toFixed(2).replace('.', ',') + ' mln so\'m' : n >= 1e4 ? Math.round(n / 1e3) + ' ming so\'m' : fmtSum(n);
+const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : null;
+const HOURS = Array.from({length: 24}, (_, h) => h);
+$('sHour').innerHTML = '<option value="-1">Butun kun</option>' + HOURS.map(h => `<option value="${h}">${String(h).padStart(2, '0')}:00</option>`).join('');
+$('sDay').value = dayKey(Date.now());
+$('salesForm').onsubmit = async e => {
+  e.preventDefault(); const n = $('salesNote'), rec = parseInt($('sRec').value.replace(/\s/g, ''), 10), rev = parseFloat($('sRev').value.replace(/\s/g, '').replace(',', '.')) || 0;
+  if (!$('sDay').value || !(rec >= 0)) { n.className = 'note err'; n.textContent = 'Sana va cheklar sonini kiriting.'; return; }
+  try { await addSales([{day: $('sDay').value, hour: +$('sHour').value, store: storeName(), receipts: rec, revenue: rev}]); n.className = 'note'; n.textContent = 'Saqlandi.'; $('sRec').value = $('sRev').value = ''; }
+  catch (err) { n.className = 'note err'; n.textContent = err.message; }
+};
+$('csvIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; const n = $('salesNote');
+  try {
+    let rows;
+    if (/\.xlsx?$/i.test(f.name)) { const wb = XLSX.read(await f.arrayBuffer(), {type: 'array', cellDates: true}); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, raw: false}); }
+    else rows = (await f.text()).split(/\r?\n/).map(l => l.split(/[;,\t]/));
+    const out = [];
+    for (const r of rows) {
+      if (!r || r.length < 3) continue;
+      let d = String(r[0]).trim(); const m = d.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/); if (m) d = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      if (!/^\d{4}-\d{2}-\d{2}/.test(d)) continue;
+      const h = String(r[1] ?? '').trim(), rec = parseInt(String(r[2]).replace(/\s/g, ''), 10), rev = parseFloat(String(r[3] ?? '0').replace(/\s/g, '').replace(',', '.')) || 0;
+      if (!(rec >= 0)) continue;
+      out.push({day: d.slice(0, 10), hour: h === '' ? -1 : Math.max(-1, Math.min(23, parseInt(h, 10))), store: storeName(), receipts: rec, revenue: rev});
+    }
+    if (!out.length) { n.className = 'note err'; n.textContent = 'Fayldan qator topilmadi. Ustunlar: sana, soat, cheklar, summa.'; return; }
+    await addSales(out); n.className = 'note'; n.textContent = `${out.length} ta qator yuklandi.`;
+  } catch (err) { n.className = 'note err'; n.textContent = 'Fayl o\'qilmadi: ' + err.message; }
+};
+function renderSales() {
+  const st = storeName(), d = dayKey(Date.now()), tv = dayTotalLive(d, st).n, s = salesOf(d, st);
+  const days = lastDays(30).map(x => ({d: x.d, v: dayTotalLive(x.d, st).n, s: salesOf(x.d, st)})).filter(x => x.s.receipts);
+  const tR = days.reduce((a, x) => a + x.s.receipts, 0), tV = days.reduce((a, x) => a + x.v, 0), tRev = days.reduce((a, x) => a + x.s.revenue, 0);
+  $('salesKpis').innerHTML = kpi('Bugungi konversiya', s.receipts && tv ? pct(s.receipts, tv) + '%' : '—', `${s.receipts} chek / ${tv} mijoz`) +
+    kpi('Bugungi tushum', s.revenue ? fmtShort(s.revenue) : '—', s.receipts ? `o'rtacha chek ${fmtSum(s.revenue / s.receipts)}` : 'savdo kiritilmagan') +
+    kpi('30 kunlik konversiya', tV && tR ? pct(tR, tV) + '%' : '—', `${days.length} kunlik ma'lumot`) +
+    kpi('Bir mijozga tushum', tV && tRev ? fmtShort(tRev / tV) : '—', 'tushum / mijozlar') + kpi('O\'rtacha chek', tR ? fmtShort(tRev / tR) : '—', '30 kun');
+  const rows = S.sales.filter(r => r.store === st).sort((a, b) => (b.day + String(b.hour).padStart(2, '0')).localeCompare(a.day + String(a.hour).padStart(2, '0'))).slice(0, 200);
+  $('salesTable').innerHTML = rows.length ? rows.map(r => { const v = r.hour >= 0 ? (dayTotalLive(r.day, st).hours[r.hour] || 0) : dayTotalLive(r.day, st).n;
+    return `<tr><td>${fmtDay(r.day)}</td><td>${r.hour >= 0 ? String(r.hour).padStart(2, '0') + ':00' : 'Butun kun'}</td><td>${esc(r.store)}</td><td class="n">${r.receipts}</td><td class="n">${fmtSum(r.revenue)}</td><td class="n">${v}</td><td class="n">${v ? pct(r.receipts, v) + '%' : '—'}</td></tr>`; }).join('')
+    : '<tr><td colspan="7" style="color:var(--mut);white-space:normal">Hali savdo kiritilmagan. Yuqoridagi formadan, CSV/Excel fayldan yoki kassa API orqali kiriting.</td></tr>';
+  $('curStore2').textContent = st;
+}
+
+// ---- filiallar
+let brDays = 7;
+document.querySelectorAll('#brSeg button').forEach(b => b.onclick = () => { brDays = +b.dataset.bd; document.querySelectorAll('#brSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderPages(true); });
+function branchStats() {
+  const stores = new Set([storeName()]);
+  for (const d in HIST.days) for (const a of Object.values(HIST.days[d].sessions || {})) if (a.store) stores.add(a.store);
+  return [...stores].map(st => {
+    const t = {st, n: 0, m: 0, f: 0, in: 0, rec: 0, rev: 0, cams: new Set()};
+    lastDays(brDays).forEach(x => { const q = dayTotalLive(x.d, st), s = salesOf(x.d, st); t.n += q.n; t.m += q.m; t.f += q.f; t.in += q.in; t.rec += s.receipts; t.rev += s.revenue; q.cams.forEach(c => t.cams.add(c)); });
+    return t;
+  }).sort((a, b) => b.n - a.n);
+}
+function renderBranches() {
+  const bs = branchStats();
+  $('brTable').innerHTML = bs.map(t => `<tr><td><b>${esc(t.st)}</b>${t.st === storeName() ? ' <span class="tag">joriy</span>' : ''}</td><td class="n"><b>${t.n}</b></td><td class="n">${t.m}</td><td class="n">${t.f}</td><td class="n">${t.in}</td><td class="n">${t.rec || '—'}</td><td class="n">${t.rec && t.n ? pct(t.rec, t.n) + '%' : '—'}</td><td class="n">${t.rev ? fmtSum(t.rev) : '—'}</td><td class="n">${t.rec ? fmtSum(t.rev / t.rec) : '—'}</td><td>${esc([...t.cams].join(', ') || '—')}</td></tr>`).join('');
+  $('curStore').textContent = storeName();
+}
+
+// ---- prognoz va g'ayrioddiy holat
+function forecast(target) {
+  const wd = new Date(target + 'T12:00').getDay(), same = [], all = [];
+  for (let i = 1; i <= 56; i++) {
+    const d = dayKey(new Date(target + 'T12:00').getTime() - i * 86400000), t = totalOf(HIST.days[d], storeName());
+    if (!t.n) continue; all.push(t); if (new Date(d + 'T12:00').getDay() === wd && same.length < 4) same.push(t);
+  }
+  const base = same.length >= 2 ? same : all.slice(0, 14); if (!base.length) return null;
+  const hours = Array(24).fill(0); base.forEach(t => t.hours.forEach((v, i) => hours[i] += v / base.length));
+  return {hours, total: Math.round(base.reduce((a, t) => a + t.n, 0) / base.length), basis: same.length >= 2 ? `oxirgi ${same.length} ta xuddi shu hafta kuni` : `oxirgi ${base.length} kun`};
+}
+function staffPlan(hours) {
+  const per = Math.max(1, +S.cfg.perStaff || 20), out = []; let cur = null;
+  hours.forEach((v, h) => { const need = v >= .5 ? Math.max(1, Math.ceil(v / per)) : 0;
+    if (cur && cur.need === need && cur.to === h - 1) cur.to = h; else { cur = {from: h, to: h, need}; out.push(cur); } });
+  return out.filter(x => x.need);
+}
+const anomalyFlag = {};
+setInterval(() => {
+  if (!S.live) return;
+  const today = dayKey(Date.now()), fc = forecast(today); if (!fc) return;
+  const now = new Date(), h = now.getHours(), exp = fc.hours.slice(0, h).reduce((a, b) => a + b, 0) + fc.hours[h] * now.getMinutes() / 60;
+  if (exp < 15) return;
+  const act = dayTotalLive(today, storeName()).n, dev = (act - exp) / exp;
+  if (dev <= -.4 && anomalyFlag[today] !== 'low') { anomalyFlag[today] = 'low'; alertAll('anomaly', 'G\'ayrioddiy holat', `Bugun odatdagidan ${Math.round(-dev * 100)}% kam mijoz: ${act} ta, odatda shu vaqtgacha ~${Math.round(exp)}`); }
+  else if (dev >= .5 && anomalyFlag[today] !== 'high') { anomalyFlag[today] = 'high'; alertAll('anomaly', 'G\'ayrioddiy holat', `Bugun odatdagidan ${Math.round(dev * 100)}% ko'p mijoz: ${act} ta, odatda shu vaqtgacha ~${Math.round(exp)}`); }
+}, 600000);
+
+// ---- AI tahlil (server orqali Claude)
+function aiData() {
+  const st = storeName(), d = dayKey(Date.now()), t = dayTotalLive(d, st);
+  return {dokon: st, sana: d,
+    bugun: {mijozlar: t.n, erkak: t.m, ayol: t.f, kirdi: t.in, chiqdi: t.out, soatlar: t.hours, kayfiyat: t.moods, savdo: salesOf(d, st), ortacha_yosh: avgAge(curAll()),
+      zonalar: zoneRows().map(r => ({zona: r.z.name, tashrif: r.v, ortacha_soniya: Math.round(r.avg / 1000)})), navbat_signallari: S.events.filter(e => e.kind.startsWith('Navbat')).length},
+    oxirgi_14_kun: lastDays(14).map(x => ({sana: x.d, mijozlar: x.tot.n, erkak: x.tot.m, ayol: x.tot.f, kirdi: x.tot.in, qaytgan: x.tot.ret, transport: x.tot.veh, savdo: salesOf(x.d, st)})),
+    ertangi_prognoz: forecast(dayKey(Date.now() + 86400000)), xodimlar_davomati: dayTotalLive(d).staff};
+}
+$('btnAi').onclick = async () => {
+  const out = $('aiOut');
+  if (!SRV.on) { out.textContent = tr('AI tahlil server rejimida ishlaydi: saytni sayt.bat orqali oching va Sozlamalarda Claude API kalitini kiriting.'); return; }
+  out.textContent = tr('Claude tahlil qilmoqda… (bir necha soniya)'); $('btnAi').disabled = true;
+  try { const r = await api('POST', '/api/ai', {data: aiData(), question: $('aiQ').value.trim(), lang: LANG}); out.textContent = r.text; }
+  catch (err) { out.textContent = err.message; }
+  $('btnAi').disabled = false;
+};
+
+// ---- do'kon nomi, sotuvchi yuklamasi
+$('storeIn').value = storeName();
+$('storeIn').onchange = () => { saveHistory(); try { localStorage.setItem('tv_store', $('storeIn').value.trim().slice(0, 60) || 'Asosiy do\'kon'); } catch (e) {} S.sessionId = Date.now(); if (SRV.user) afterLogin(SRV.user); else renderPages(true); };
+$('perStaff').value = S.cfg.perStaff;
+$('perStaff').onchange = () => { S.cfg.perStaff = Math.max(1, Math.min(500, +$('perStaff').value || 20)); saveCfg(); renderPages(true); };
+
+// ---- qo'shimcha grafiklar
+Object.assign(CH, {
+  conv(el) {
+    const st = storeName(), days = lastDays(histDays).map(x => ({d: x.d, v: dayTotalLive(x.d, st).n, s: salesOf(x.d, st)}));
+    if (!days.some(x => x.s.receipts)) { el.innerHTML = emptyC('Savdo (cheklar soni) kiritilgandan keyin konversiya shu yerda chiqadi.'); return; }
+    const rows = days.map(x => { const c = x.v && x.s.receipts ? pct(x.s.receipts, x.v) : 0; return {lab: x.d.slice(8) + '.' + x.d.slice(5, 7), parts: {c}, tip: `${fmtDay(x.d)} — ${x.s.receipts} chek / ${x.v} mijoz = ${c}%`}; });
+    const valid = rows.filter(r => r.parts.c), avg = valid.length ? Math.round(valid.reduce((a, r) => a + r.parts.c, 0) / valid.length * 10) / 10 : 0;
+    el.innerHTML = columns(el, rows, ['c'], {c: '#12a150'}, 'Konversiya') + `<p class="big">${avg}%<small>o'rtacha konversiya, ${valid.length} kun</small></p>`;
+  },
+  convhour(el) {
+    const st = storeName(), d = dayKey(Date.now()), hrs = dayTotalLive(d, st).hours, s = salesOf(d, st).hourly;
+    const rows = HOURS.map(h => ({h, v: hrs[h] || 0, r: (s.find(x => x.hour === h) || {receipts: 0}).receipts})).filter(x => x.v || x.r);
+    if (!rows.length) { el.innerHTML = emptyC('Bugun soatlik ma\'lumot yo\'q. Kassa API yoki soatlik savdo kiritilsa, har soat konversiyasi chiqadi.'); return; }
+    const mx = Math.max(1, ...rows.map(x => x.v));
+    el.innerHTML = `<div class="hbars">${rows.map(x => `<span class="lab">${String(x.h).padStart(2, '0')}:00</span><div class="track" data-tip="${String(x.h).padStart(2, '0')}:00 — ${x.v} mijoz, ${x.r} xarid${x.v ? ' (' + pct(x.r, x.v) + '%)' : ''}"><div class="bar" style="width:${x.v / mx * 100}%;background:#5b5f66"></div>${x.r ? `<div class="bar" style="width:${Math.min(x.r, x.v || x.r) / mx * 100}%;background:#12a150"></div>` : ''}</div><span class="val">${x.v ? (pct(x.r, x.v) ?? 0) + '%' : '—'}</span>`).join('')}</div>
+      <div class="legend"><span><i style="background:#5b5f66"></i>Mijozlar</span><span><i style="background:#12a150"></i>Xaridlar</span></div>`;
+  },
+  branches(el) {
+    const bs = branchStats().filter(t => t.n); if (!bs.length) { el.innerHTML = emptyC('Filiallar ma\'lumoti tarixdan olinadi. Har bir do\'konda Sozlamalarda "Do\'kon nomi"ni yozing va bitta serverga ulaning.'); return; }
+    const mx = bs[0].n;
+    el.innerHTML = `<div class="hbars">${bs.map(t => `<span class="lab" style="color:var(--ink)">${esc(t.st)}</span><div class="track" data-tip="${esc(t.st)}: ${t.n} mijoz"><div class="bar" style="width:${t.n / mx * 100}%"></div></div><span class="val">${t.n}</span>`).join('')}</div>`;
+  },
+  branchconv(el) {
+    const bs = branchStats().filter(t => t.rec && t.n); if (!bs.length) { el.innerHTML = emptyC('Filiallar bo\'yicha savdo kiritilganda konversiya solishtiriladi.'); return; }
+    bs.sort((a, b) => b.rec / b.n - a.rec / a.n); const mx = bs[0].rec / bs[0].n;
+    el.innerHTML = `<div class="hbars">${bs.map(t => `<span class="lab" style="color:var(--ink)">${esc(t.st)}</span><div class="track" data-tip="${esc(t.st)}: ${t.rec} chek / ${t.n} mijoz"><div class="bar" style="width:${t.rec / t.n / mx * 100}%;background:#12a150"></div></div><span class="val">${pct(t.rec, t.n)}%</span>`).join('')}</div>`;
+  },
+  forecast(el) {
+    const tm = dayKey(Date.now() + 86400000), fc = forecast(tm);
+    if (!fc) { el.innerHTML = emptyC('Prognoz uchun kamida bir necha kunlik tarix kerak. Har kuni kamera ishlasa, shu yerda ertangi mijozlar soni chiqadi.'); return; }
+    const nz = fc.hours.map((v, i) => v >= .5 ? i : -1).filter(i => i >= 0);
+    const rows = nz.length ? HOURS.slice(nz[0], nz[nz.length - 1] + 1).map(h => ({lab: String(h).padStart(2, '0'), parts: {v: Math.round(fc.hours[h] * 10) / 10}, tip: `${String(h).padStart(2, '0')}:00 — taxminan ${Math.round(fc.hours[h])} kishi`})) : [];
+    const plan = staffPlan(fc.hours);
+    el.innerHTML = `<p class="big" style="margin-top:0">~${fc.total}<small>${fmtDay(tm)} kutilayotgan mijozlar (${fc.basis} asosida)</small></p>` +
+      (rows.length ? columns(el, rows, ['v'], {v: '#7a5af8'}, 'Prognoz') : '') +
+      (plan.length ? `<p class="note"><b>Sotuvchilar tavsiyasi</b> (bir sotuvchi soatiga ${S.cfg.perStaff} mijoz): ${plan.map(p => `${String(p.from).padStart(2, '0')}:00–${String(p.to + 1).padStart(2, '0')}:00 — ${p.need} kishi`).join('; ')}</p>` : '');
+  }
+});
+function renderMore() {
+  if (visible('savdo')) renderSales();
+  if (visible('filiallar')) renderBranches();
+  if (visible('sozlamalar')) { $('acctInfo').textContent = SRV.on && SRV.user ? `${SRV.user.username} · ${tr(ROLE_N[SRV.user.role])}` : tr('Server rejimi o\'chiq: ma\'lumotlar faqat shu brauzerda saqlanadi.'); }
+}
+
+// ---- tema (kun / tun)
+function applyTheme() {
+  let t = 'auto'; try { t = localStorage.getItem('tv_theme') || 'auto'; } catch (e) {}
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t;
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeSet === t));
+}
+function setTheme(t) { try { localStorage.setItem('tv_theme', t); } catch (e) {} applyTheme(); renderPages(true); }
+$('btnTheme').onclick = () => { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; setTheme(dark ? 'light' : 'dark'); };
+document.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => setTheme(b.dataset.themeSet));
+
+// ---- tillar (interfeys: menyu, sarlavhalar, tugmalar, jadval ustunlari)
+const I18N = [
+ ['Boshqaruv paneli', 'Панель управления', 'Dashboard'], ['Jonli kamera', 'Камера', 'Live camera'], ['Analitika', 'Аналитика', 'Analytics'], ['Tarix', 'История', 'History'],
+ ['Savdo', 'Продажи', 'Sales'], ['Savdo va konversiya', 'Продажи и конверсия', 'Sales and conversion'], ['Filiallar', 'Филиалы', 'Branches'], ['Zonalar', 'Зоны', 'Zones'],
+ ['Odamlar', 'Люди', 'People'], ['Xodimlar', 'Сотрудники', 'Staff'], ['Hodisalar', 'События', 'Events'], ['Hisobot', 'Отчёт', 'Report'], ['Sozlamalar', 'Настройки', 'Settings'],
+ ['Jonli ko\'rinish', 'Прямой эфир', 'Live view'], ['Vaqt bo\'yicha yangi odamlar', 'Новые люди по времени', 'New people over time'], ['Jins bo\'yicha', 'По полу', 'By gender'],
+ ['Kirdi va chiqdi', 'Вход и выход', 'In and out'], ['So\'nggi hodisalar', 'Последние события', 'Recent events'], ['Issiqlik xaritasi', 'Тепловая карта', 'Heat map'],
+ ['Yosh va jins', 'Возраст и пол', 'Age and gender'], ['Soatlar bo\'yicha', 'По часам', 'By hour'], ['Mijozlar kayfiyati', 'Настроение клиентов', 'Customer mood'],
+ ['Mijoz yo\'li', 'Путь клиента', 'Customer journey'], ['Transport', 'Транспорт', 'Vehicles'], ['Tanilgan odamlar', 'Узнанные люди', 'Recognized people'],
+ ['Zonalar bo\'yicha tashriflar', 'Посещения по зонам', 'Visits by zone'], ['Do\'kon zonalari', 'Зоны магазина', 'Store zones'], ['Tashriflar reytingi', 'Рейтинг посещений', 'Visit ranking'],
+ ['Yuzni bazaga qo\'shish', 'Добавить лицо в базу', 'Add a face'], ['Tanish odamlar', 'Знакомые люди', 'Known people'], ['Bugun ko\'rilgan odamlar', 'Люди за сегодня', 'People seen today'],
+ ['Hodisa videolari', 'Видео событий', 'Event clips'], ['Kunlar bo\'yicha mijozlar', 'Клиенты по дням', 'Customers by day'], ['Soatlar bo\'yicha (davr)', 'По часам (период)', 'By hour (period)'],
+ ['Kunlik jadval', 'Таблица по дням', 'Daily table'], ['Bugungi davomat', 'Посещаемость сегодня', 'Today\'s attendance'], ['Davomat tarixi', 'История посещаемости', 'Attendance history'],
+ ['Qisqa xulosa', 'Краткий итог', 'Summary'], ['Asosiy ko\'rsatkichlar', 'Основные показатели', 'Key figures'], ['Vaqt bo\'yicha', 'По времени', 'Over time'],
+ ['Aniqlash', 'Распознавание', 'Detection'], ['Ma\'lumotlar', 'Данные', 'Data'], ['Qo\'shimcha aniqlash', 'Дополнительно', 'More detection'], ['Kamera', 'Камера', 'Camera'],
+ ['Ish jadvali', 'График работы', 'Schedule'], ['Telegram xabarnoma', 'Уведомления Telegram', 'Telegram alerts'], ['Konversiya kunlar bo\'yicha', 'Конверсия по дням', 'Conversion by day'],
+ ['Bugun soatlar bo\'yicha', 'Сегодня по часам', 'Today by hour'], ['Savdoni kiritish', 'Ввод продаж', 'Enter sales'], ['Kassa dasturini ulash (API)', 'Подключение кассы (API)', 'Connect POS (API)'],
+ ['Kiritilgan savdo', 'Введённые продажи', 'Sales entries'], ['Mijozlar soni', 'Число клиентов', 'Customers'], ['Konversiya', 'Конверсия', 'Conversion'], ['Filiallar reytingi', 'Рейтинг филиалов', 'Branch ranking'],
+ ['Ertangi prognoz', 'Прогноз на завтра', 'Tomorrow\'s forecast'], ['AI tahlil (Claude)', 'AI-анализ (Claude)', 'AI analysis (Claude)'], ['Akkaunt', 'Аккаунт', 'Account'],
+ ['Foydalanuvchilar', 'Пользователи', 'Users'], ['Server sozlamalari', 'Настройки сервера', 'Server settings'], ['Zaxira nusxa', 'Резервная копия', 'Backup'],
+ ['Masofadan kirish', 'Удалённый доступ', 'Remote access'], ['Ko\'rinish', 'Вид', 'Appearance'],
+ ['Rasmga olish', 'Сделать фото', 'Take photo'], ['Boshqa kamera', 'Другая камера', 'Switch camera'], ['To\'liq ekran', 'Полный экран', 'Full screen'], ['Yuz tanish', 'Распознавание лиц', 'Face ID'],
+ ['Kirdi / chiqdi', 'Вход / выход', 'In / out'], ['Xavfli zona', 'Опасная зона', 'Danger zone'], ['Do\'kon tahlili', 'Анализ магазина', 'Store analytics'], ['Tana', 'Тело', 'Body'], ['Yuz', 'Лицо', 'Face'],
+ ['Kichik', 'Малый', 'Small'], ['O\'rta', 'Средний', 'Medium'], ['Katta', 'Большой', 'Large'], ['Kameraga o\'tish', 'К камере', 'Open camera'], ['Hammasini ko\'rish', 'Смотреть все', 'View all'],
+ ['Hammasi', 'Все', 'All'], ['Kamerada yangi zona chizish', 'Нарисовать зону на камере', 'Draw a zone on camera'], ['Bazaga qo\'shish', 'Добавить', 'Add'], ['Yangi odam', 'Новый человек', 'New person'],
+ ['Tanildi', 'Узнан', 'Recognized'], ['Signallar', 'Сигналы', 'Alerts'], ['Excelga yuklash', 'Скачать Excel', 'Download Excel'], ['Sanagichni nollash', 'Сбросить счётчики', 'Reset counters'],
+ ['PDF / chop etish', 'PDF / печать', 'PDF / print'], ['Telegramga yuborish', 'Отправить в Telegram', 'Send to Telegram'], ['Saqlash', 'Сохранить', 'Save'], ['Sinov xabari', 'Тестовое сообщение', 'Test message'],
+ ['Bazani tozalash', 'Очистить базу', 'Clear database'], ['Zonalarni o\'chirish', 'Удалить зоны', 'Delete zones'], ['Tarixni tozalash', 'Очистить историю', 'Clear history'], ['7 kun', '7 дней', '7 days'],
+ ['30 kun', '30 дней', '30 days'], ['Bugun', 'Сегодня', 'Today'], ['Xodim qo\'shish', 'Добавить сотрудника', 'Add staff'], ['Tahlil qilish', 'Анализировать', 'Analyse'], ['Chiqish', 'Выйти', 'Log out'],
+ ['Qo\'llanma', 'Инструкция', 'Guide'], ['Kirish', 'Войти', 'Log in'], ['Orqaga', 'Назад', 'Back'], ['Keyingi', 'Далее', 'Next'], ['Yopish', 'Закрыть', 'Close'], ['Boshlash', 'Начать', 'Start'],
+ ['Zaxira yuklab olish', 'Скачать копию', 'Download backup'], ['Zaxiradan tiklash', 'Восстановить', 'Restore'], ['Foydalanuvchi qo\'shish', 'Добавить пользователя', 'Add user'], ['Parolni o\'zgartirish', 'Сменить пароль', 'Change password'],
+ ['CSV/Excel\'dan yuklash', 'Загрузить CSV/Excel', 'Import CSV/Excel'], ['Yaratish va kirish', 'Создать и войти', 'Create and log in'], ['Administrator yaratish', 'Создание администратора', 'Create administrator'],
+ ['Sanash:', 'Счёт:', 'Count:'], ['Hajm:', 'Размер:', 'Size:'], ['Davr:', 'Период:', 'Period:'], ['Ism', 'Имя', 'Name'], ['Bot tokeni', 'Токен бота', 'Bot token'], ['Sana', 'Дата', 'Date'], ['Soat', 'Час', 'Hour'],
+ ['Cheklar soni', 'Количество чеков', 'Receipts'], ['Tushum (so\'m)', 'Выручка (сум)', 'Revenue (UZS)'], ['Login', 'Логин', 'Username'], ['Parol', 'Пароль', 'Password'], ['Rol', 'Роль', 'Role'],
+ ['Eski parol', 'Старый пароль', 'Old password'], ['Yangi parol', 'Новый пароль', 'New password'], ['Claude API kaliti', 'Ключ Claude API', 'Claude API key'], ['Savol (ixtiyoriy)', 'Вопрос (необязательно)', 'Question (optional)'],
+ ['Vaqt', 'Время', 'Time'], ['Hodisa', 'Событие', 'Event'], ['Odam', 'Человек', 'Person'], ['Jinsi', 'Пол', 'Gender'], ['Yosh', 'Возраст', 'Age'], ['Zona', 'Зона', 'Zone'], ['Tashrif', 'Визиты', 'Visits'],
+ ['Erkak', 'Мужчины', 'Men'], ['Ayol', 'Женщины', 'Women'], ['O\'rt. vaqt', 'Ср. время', 'Avg time'], ['Jami vaqt', 'Всего времени', 'Total time'], ['Navbat chegarasi', 'Порог очереди', 'Queue limit'],
+ ['Birinchi', 'Первый раз', 'First'], ['Oxirgi', 'Последний', 'Last'], ['Mijozlar', 'Клиенты', 'Customers'], ['Kirdi', 'Вошли', 'In'], ['Chiqdi', 'Вышли', 'Out'], ['Qaytgan', 'Вернулись', 'Returning'],
+ ['Kameralar', 'Камеры', 'Cameras'], ['Kelgan', 'Пришёл', 'Arrived'], ['Oxirgi ko\'rilgan', 'Последний раз', 'Last seen'], ['Ishda', 'На работе', 'At work'], ['Holat', 'Статус', 'Status'], ['Ketgan', 'Ушёл', 'Left'],
+ ['Ko\'rsatkich', 'Показатель', 'Metric'], ['Jami', 'Всего', 'Total'], ['Noma\'lum', 'Неизвестно', 'Unknown'], ['Do\'kon', 'Магазин', 'Store'], ['Cheklar', 'Чеки', 'Receipts'], ['Tushum', 'Выручка', 'Revenue'],
+ ['O\'rtacha chek', 'Средний чек', 'Average receipt'], ['Foydalanuvchi', 'Пользователь', 'User'], ['Yaratilgan', 'Создан', 'Created'],
+ ['Sanash usuli', 'Способ подсчёта', 'Counting method'], ['Kamera hajmi', 'Размер камеры', 'Camera size'], ['Issiqlik xaritasi kamerada', 'Тепловая карта на камере', 'Heat map on camera'],
+ ['Signal ovozi', 'Звук сигнала', 'Alert sound'], ['Modellar', 'Модели', 'Models'], ['Yuz bazasi', 'База лиц', 'Face database'], ['Maxfiylik', 'Конфиденциальность', 'Privacy'],
+ ['Xodimlarni hisobga olmaslik', 'Не считать сотрудников', 'Exclude staff'], ['Transportni sanash', 'Считать транспорт', 'Count vehicles'], ['Yiqilishni aniqlash', 'Обнаружение падений', 'Fall detection'],
+ ['Qaytib kelgan mijozlar', 'Вернувшиеся клиенты', 'Returning customers'], ['Hodisa videosi', 'Видео событий', 'Event video'], ['Kamera qurilmasi', 'Устройство камеры', 'Camera device'],
+ ['Kamera nomi', 'Название камеры', 'Camera name'], ['Avtomatik yoqish / o\'chirish', 'Автовключение / выключение', 'Auto start / stop'], ['Boshlanish', 'Начало', 'Start time'], ['Tugash', 'Конец', 'End time'],
+ ['Nima yuborilsin', 'Что отправлять', 'What to send'], ['Notanish yuzlarni xiralashtirish', 'Размывать незнакомые лица', 'Blur unknown faces'], ['Sotuvchi yuklamasi', 'Нагрузка продавца', 'Staff capacity'],
+ ['Til', 'Язык', 'Language'], ['Tema', 'Тема', 'Theme'], ['Do\'kon nomi', 'Название магазина', 'Store name'], ['Saqlash muddati (kun)', 'Срок хранения (дней)', 'Keep data (days)'], ['Yuz izlari (kun)', 'Отпечатки лиц (дней)', 'Face prints (days)'],
+ ['Yoqiq', 'Вкл', 'On'], ['Ko\'rsatish', 'Показать', 'Show'], ['Navbat', 'Очередь', 'Queue'], ['Yiqilish', 'Падение', 'Fall'], ['Kunlik hisobot', 'Дневной отчёт', 'Daily report'], ['G\'ayrioddiy holat', 'Аномалия', 'Anomaly'],
+ ['Avtomatik', 'Авто', 'Auto'], ['Kunduzgi', 'Светлая', 'Light'], ['Tungi', 'Тёмная', 'Dark'], ['Butun kun', 'Весь день', 'Whole day'],
+ ['Jami har xil odam', 'Всего разных людей', 'Unique people'], ['Hozir kadrda', 'Сейчас в кадре', 'In frame now'], ['Ichkarida', 'Внутри', 'Inside'], ['O\'rtacha yosh', 'Средний возраст', 'Average age'],
+ ['Eng gavjum zona', 'Самая посещаемая зона', 'Busiest zone'], ['Kuzatuv vaqti', 'Время наблюдения', 'Watching for'], ['Mamnunlik', 'Удовлетворённость', 'Satisfaction'], ['Kechagiga nisbatan', 'К вчерашнему дню', 'vs yesterday'],
+ ['Kecha', 'Вчера', 'Yesterday'], ['O\'zgarish', 'Изменение', 'Change'], ['Eng gavjum kun', 'Самый загруженный день', 'Busiest day'], ['Zonada hozir', 'Сейчас в зоне', 'In zone now'], ['Zonaga kirishlar', 'Входы в зону', 'Zone entries'],
+ ['Bugungi konversiya', 'Конверсия сегодня', 'Today\'s conversion'], ['Bugungi tushum', 'Выручка сегодня', 'Today\'s revenue'], ['30 kunlik konversiya', 'Конверсия за 30 дней', '30-day conversion'], ['Bir mijozga tushum', 'Выручка на клиента', 'Revenue per visitor'],
+ ['Administrator', 'Администратор', 'Administrator'], ['Menejer', 'Менеджер', 'Manager'], ['Kuzatuvchi', 'Наблюдатель', 'Viewer'], ['O\'chirish', 'Удалить', 'Delete'], ['Ha, o\'chirish', 'Да, удалить', 'Yes, delete'],
+ ['Kamera o\'chiq', 'Камера выключена', 'Camera off'], ['Kamera ishlayapti', 'Камера работает', 'Camera on'], ['Kamerani to\'xtatish', 'Остановить камеру', 'Stop camera'],
+ ['Server rejimi o\'chiq: ma\'lumotlar faqat shu brauzerda saqlanadi.', 'Сервер не запущен: данные хранятся только в этом браузере.', 'No server: data is stored only in this browser.'],
+ ['AI tahlil server rejimida ishlaydi: saytni sayt.bat orqali oching va Sozlamalarda Claude API kalitini kiriting.', 'AI-анализ работает с сервером: откройте сайт через sayt.bat и введите ключ Claude API в настройках.', 'AI analysis needs the server: open the site via sayt.bat and enter a Claude API key in Settings.'],
+ ['Claude tahlil qilmoqda… (bir necha soniya)', 'Claude анализирует… (несколько секунд)', 'Claude is analysing… (a few seconds)'],
+ ['Masofadan kirish uchun saytni sayt.bat orqali (server rejimida) ishga tushiring.', 'Для удалённого доступа запустите сайт через sayt.bat (режим сервера).', 'For remote access, start the site with sayt.bat (server mode).']
+];
+let LANG = 'uz'; try { LANG = localStorage.getItem('tv_lang') || 'uz'; } catch (e) {}
+const I18 = {ru: new Map(I18N.map(r => [r[0], r[1]])), en: new Map(I18N.map(r => [r[0], r[2]]))};
+function tr(s) { if (LANG === 'uz' || s == null) return s; return I18[LANG].get(String(s).trim()) || s; }
+const ORIG = new WeakMap();
+function applyLang() {
+  document.documentElement.lang = LANG;
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode: n => n.parentNode.closest('script,style,svg,#log,.logmini,tbody,.summary,#aiOut,.chart,.hint') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  let n; while ((n = walk.nextNode())) {
+    if (!n.nodeValue.trim()) continue;
+    if (!ORIG.has(n)) ORIG.set(n, n.nodeValue);
+    const o = ORIG.get(n), t = o.trim(), r = LANG === 'uz' ? t : (I18[LANG].get(t) || t);
+    const val = o.replace(t, r); if (n.nodeValue !== val) n.nodeValue = val;
+  }
+  document.querySelectorAll('.sel option').forEach(op => { if (!ORIG.has(op)) ORIG.set(op, op.textContent); op.textContent = tr(ORIG.get(op)); });
+  document.querySelectorAll('[data-lang]').forEach(el => el.value = LANG);
+}
+document.addEventListener('change', e => { if (e.target.matches('[data-lang]')) { LANG = e.target.value; try { localStorage.setItem('tv_lang', LANG); } catch (er) {} applyLang(); go(page); } });
+
+// ---- qo'llanma (birinchi ochilganda)
+const ONB = [
+  ['Xush kelibsiz!', 'Task Vision kamera orqali odamlarni sanaydi, jinsi va yoshini aniqlaydi, do\'kon zonalarini tahlil qiladi va hisobot tayyorlaydi. Barcha tahlil shu kompyuterda bajariladi.'],
+  ['1. Kamerani yoqing', 'Yuqori o\'ng burchakdagi "Jonli kamera" tugmasini bosing va brauzerga kameradan foydalanishga ruxsat bering. Kamera fonda ishlaydi, istalgan sahifaga o\'tishingiz mumkin.'],
+  ['2. Rejimni tanlang', '"Jonli kamera" sahifasida 4 ta rejim bor: Yuz tanish, Kirdi/chiqdi (eshikdagi chiziq), Xavfli zona va Do\'kon tahlili (zonalar, issiqlik xaritasi, navbat).'],
+  ['3. Odamlar va xodimlar', '"Odamlar" sahifasida tanish odamlarni bazaga qo\'shing. Xodimlarni "Xodim" deb belgilang: ular mijozlar soniga qo\'shilmaydi va davomati yuritiladi.'],
+  ['4. Natijalar', 'Boshqaruv paneli, Analitika, Tarix va Filiallar sahifalarida grafiklar. Savdo kiritilsa, konversiya chiqadi. "Hisobot" sahifasida Excel, PDF va AI tahlil.'],
+  ['5. Sozlamalar', 'Telegram xabarnoma, ish jadvali, til va tema, yuzlarni xiralashtirish, zaxira nusxa. Bu qo\'llanmani istalgan vaqtda chap menyudagi "Qo\'llanma" tugmasi bilan ochasiz.']
+];
+let onbI = 0;
+function showOnb(i) { onbI = Math.max(0, Math.min(ONB.length - 1, i)); $('onb').hidden = false; $('onbN').textContent = `${onbI + 1} / ${ONB.length}`; $('onbT').textContent = ONB[onbI][0]; $('onbX').textContent = ONB[onbI][1];
+  $('onbPrev').disabled = onbI === 0; $('onbNext').textContent = tr(onbI === ONB.length - 1 ? 'Boshlash' : 'Keyingi'); $('onbNext').focus(); }
+function closeOnb() { $('onb').hidden = true; try { localStorage.setItem('tv_onb', '1'); } catch (e) {} }
+$('onbPrev').onclick = () => showOnb(onbI - 1);
+$('onbNext').onclick = () => onbI === ONB.length - 1 ? closeOnb() : showOnb(onbI + 1);
+$('onbClose').onclick = closeOnb;
+$('btnGuide').onclick = () => showOnb(0);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('onb').hidden) closeOnb(); });
+
+// ---- PWA (kompyuterdagi saytda telefonga/ekranga o'rnatish)
+if ('serviceWorker' in navigator && !window.claude && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+applyTheme();
+let onbSeen = false; try { onbSeen = !!localStorage.getItem('tv_onb'); } catch (e) {}
+srvBoot().then(() => { if (!onbSeen && $('auth').hidden) showOnb(0); loadAdmin(); });
+if (!SRV.on) loadSales().then(() => renderPages(true));
+
+
+// ---- ishga tushirish
+setSize(S.cfg.size || 'm'); syncToggles(); setHint(); renderKnown();
+S.cfg.by = S.cfg.by || 'body'; document.querySelectorAll('[data-by]').forEach(b => b.setAttribute('aria-pressed', b.dataset.by === S.cfg.by));
+go(page); liveUI(); init();
+}
+</script>
