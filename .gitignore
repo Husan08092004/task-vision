@@ -5,6 +5,7 @@ alerts/
 screenshots/
 reports/
 data/
+agent_sozlama.txt
 
 # Avtomatik yuklab olinadigan modellar (vision.py o'zi yuklaydi)
 models/

@@ -64,7 +64,14 @@ def init_db():
         CREATE TABLE IF NOT EXISTS sales(day TEXT NOT NULL, hour INTEGER NOT NULL, store TEXT NOT NULL, receipts INTEGER NOT NULL,
             revenue REAL NOT NULL, PRIMARY KEY(day, hour, store));
         CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS agents(id INTEGER PRIMARY KEY, name TEXT NOT NULL, key_hash TEXT NOT NULL, created TEXT NOT NULL,
+            last_seen REAL, info TEXT);
+        CREATE TABLE IF NOT EXISTS cameras(id INTEGER PRIMARY KEY, name TEXT NOT NULL, store TEXT NOT NULL, url TEXT NOT NULL,
+            agent_id INTEGER, enabled INTEGER NOT NULL DEFAULT 1, cfg TEXT NOT NULL DEFAULT '{}', status TEXT DEFAULT 'kutilmoqda',
+            status_msg TEXT, last_seen REAL, live TEXT, created TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS cam_events(id INTEGER PRIMARY KEY, t REAL NOT NULL, camera_id INTEGER, kind TEXT NOT NULL, text TEXT);
         """)
+        os.makedirs(os.path.join(DATA, "snaps"), exist_ok=True)
         if not con.execute("SELECT 1 FROM settings WHERE key='pos_key'").fetchone():
             con.execute("INSERT INTO settings VALUES('pos_key', ?)", (secrets.token_urlsafe(24),))
         for k, v in (("retention_days", "90"), ("faces_days", "14")):
@@ -96,12 +103,69 @@ def prune():
 
 
 def pruner():
+    threading.Thread(target=watchdog, daemon=True).start()
     while True:
         try:
             prune()
         except Exception as e:  # noqa: BLE001 - fon vazifasi to'xtamasin
             print("Tozalashda xato:", e)
         time.sleep(6 * 3600)
+
+
+# ---------------------------------------------------------------- kameralar, agentlar, Telegram
+
+def tg_send(text):
+    """Server sozlamalaridagi Telegram botga xabar (fon oqimida)."""
+    token, chat = setting("tg_token", ""), setting("tg_chat", "")
+    if not token or not chat:
+        return
+
+    def run():
+        try:
+            import urllib.request
+            req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage",
+                                         data=json.dumps({"chat_id": chat, "text": text[:4000]}).encode(),
+                                         headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=15).read()
+        except Exception as e:  # noqa: BLE001
+            print("Telegram xatosi:", e)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def cam_event(con, camera_id, kind, text, notify=True):
+    con.execute("INSERT INTO cam_events(t, camera_id, kind, text) VALUES(?,?,?,?)", (time.time(), camera_id, kind, text))
+    con.execute("DELETE FROM cam_events WHERE id NOT IN (SELECT id FROM cam_events ORDER BY id DESC LIMIT 2000)")
+    if notify:
+        tg_send(f"Task Vision: {text}\n{datetime.now().strftime('%d.%m %H:%M')}")
+
+
+def watchdog():
+    """Agent 2 daqiqadan ko'p xabar yubormasa, uning kameralari 'uzilgan' deb belgilanadi."""
+    while True:
+        time.sleep(60)
+        try:
+            with _db_lock, db() as con:
+                for r in con.execute("SELECT id, name, store FROM cameras WHERE status='ishlayapti' AND enabled=1 AND last_seen < ?",
+                                     (time.time() - 120,)).fetchall():
+                    con.execute("UPDATE cameras SET status='uzilgan', status_msg='agentdan xabar kelmayapti' WHERE id=?", (r["id"],))
+                    cam_event(con, r["id"], "uzildi", f"{r['store']} / {r['name']}: kamera yoki agent uzildi")
+        except Exception as e:  # noqa: BLE001
+            print("Kuzatuvda xato:", e)
+
+
+def mask_url(url):
+    """rtsp://login:parol@ip -> rtsp://login:***@ip"""
+    try:
+        u = urlparse(url)
+        if u.password:
+            return url.replace(":" + u.password + "@", ":***@", 1)
+    except ValueError:
+        pass
+    return url
+
+
+def key_hash(k):
+    return hashlib.sha256(k.encode()).hexdigest()
 
 
 # ---------------------------------------------------------------- parollar
@@ -224,6 +288,35 @@ class Handler(BaseHTTPRequestHandler):
                             "WHERE s.token=? AND s.expires>?", (tok.value, time.time())).fetchone()
         return dict(r) if r else None
 
+    def agent(self):
+        k = self.headers.get("X-Agent-Key", "")
+        if not k:
+            self.send_json(401, {"error": "Agent kaliti yo'q"})
+            return None
+        with db() as con:
+            r = con.execute("SELECT id, name FROM agents WHERE key_hash=?", (key_hash(k),)).fetchone()
+        if not r:
+            self.send_json(401, {"error": "Agent kaliti noto'g'ri"})
+            return None
+        return dict(r)
+
+    def agent_snap(self, q):
+        a = self.agent()
+        if not a:
+            return
+        cid = int((q.get("camera") or ["0"])[0])
+        n = int(self.headers.get("Content-Length") or 0)
+        if not 0 < n <= 3 * 1024 * 1024:
+            return self.send_json(400, {"error": "Rasm hajmi noto'g'ri"})
+        data = self.rfile.read(n)
+        with db() as con:
+            ok = con.execute("SELECT 1 FROM cameras WHERE id=? AND agent_id=?", (cid, a["id"])).fetchone()
+        if not ok or not data.startswith(b"\xff\xd8"):
+            return self.send_json(400, {"error": "Kamera yoki rasm noto'g'ri"})
+        with open(os.path.join(DATA, "snaps", f"{cid}.jpg"), "wb") as f:
+            f.write(data)
+        self.send_json(200, {"ok": True})
+
     def need(self, roles=None):
         u = self.user()
         if not u:
@@ -279,6 +372,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def dispatch(self, method):
         u = urlparse(self.path)
+        if method == "POST" and u.path == "/api/agent/snap":
+            try:
+                return self.agent_snap(parse_qs(u.query))
+            except Exception as e:  # noqa: BLE001
+                return self.send_json(500, {"error": str(e)[:200]})
         try:
             body = self.body() if method in ("POST", "PUT") else {}
             getattr(self, "api_" + method.lower())(u.path, parse_qs(u.query), body)
@@ -296,7 +394,46 @@ class Handler(BaseHTTPRequestHandler):
             u = self.user()
             return self.send_json(200, {"tv": True, "setup_needed": n == 0, "user": u, "ai": bool(setting("ai_key")),
                                         "ips": lan_ips(), "port": self.server.server_address[1]})
-        if not self.need():
+        if path == "/api/agent/config":
+            a = self.agent()
+            if not a:
+                return
+            with _db_lock, db() as con:
+                con.execute("UPDATE agents SET last_seen=? WHERE id=?", (time.time(), a["id"]))
+                rows = con.execute("SELECT id, name, store, url, enabled, cfg FROM cameras WHERE agent_id=?", (a["id"],)).fetchall()
+            cams = [dict(r, cfg=json.loads(r["cfg"] or "{}")) for r in rows]
+            return self.send_json(200, {"agent": a, "cameras": cams})
+        u = self.need()
+        if not u:
+            return
+        if path == "/api/cameras":
+            admin = u["role"] == "admin"
+            with db() as con:
+                cams = [dict(r) for r in con.execute("SELECT * FROM cameras ORDER BY store, name")]
+                agents = [dict(r) for r in con.execute("SELECT id, name, created, last_seen, info FROM agents ORDER BY id")]
+                evs = [dict(r) for r in con.execute("SELECT * FROM cam_events ORDER BY id DESC LIMIT 100")]
+            for c in cams:
+                c["cfg"] = json.loads(c["cfg"] or "{}")
+                c["live"] = json.loads(c["live"]) if c["live"] else None
+                c["has_snap"] = os.path.exists(os.path.join(DATA, "snaps", f"{c['id']}.jpg"))
+                if not admin:
+                    c["url"] = mask_url(c["url"])
+            return self.send_json(200, {"cameras": cams, "agents": agents, "events": evs, "now": time.time()})
+        if path.startswith("/api/cameras/") and path.endswith("/snap"):
+            cid = int(path.split("/")[3])
+            fp = os.path.join(DATA, "snaps", f"{cid}.jpg")
+            if not os.path.exists(fp):
+                self.send_response(404)
+                self.end_headers()
+                return
+            with open(fp, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
             return
         if path == "/api/state":
             with db() as con:
@@ -332,7 +469,8 @@ class Handler(BaseHTTPRequestHandler):
             if not self.need(("admin",)):
                 return
             return self.send_json(200, {"pos_key": setting("pos_key"), "retention_days": int(setting("retention_days", "90")),
-                                        "faces_days": int(setting("faces_days", "14")), "ai_set": bool(setting("ai_key"))})
+                                        "faces_days": int(setting("faces_days", "14")), "ai_set": bool(setting("ai_key")),
+                                        "tg_set": bool(setting("tg_token")), "tg_chat": setting("tg_chat", "")})
         if path == "/api/backup":
             if not self.need(("admin",)):
                 return
@@ -387,9 +525,33 @@ class Handler(BaseHTTPRequestHandler):
                                 "receipts=excluded.receipts, revenue=excluded.revenue",
                                 (day, hour, store, int(b.get("receipts", 0)), float(b.get("revenue", 0))))
             return self.send_json(200, {"ok": True})
+        if path.startswith("/api/agent/"):
+            return self.agent_post(path, b)
         u = self.need()
         if not u:
             return
+        if path == "/api/cameras":
+            if u["role"] not in WRITE_ROLES:
+                return self.send_json(403, {"error": "Ruxsat yo'q"})
+            name, url = str(b.get("name", "")).strip()[:60], str(b.get("url", "")).strip()[:500]
+            if not name or not url:
+                return self.send_json(400, {"error": "Kamera nomi va manzilini kiriting"})
+            with _db_lock, db() as con:
+                cur = con.execute("INSERT INTO cameras(name, store, url, agent_id, enabled, cfg, created) VALUES(?,?,?,?,?,?,?)",
+                                  (name, str(b.get("store") or "Asosiy do'kon")[:60], url, b.get("agent_id") or None,
+                                   1 if b.get("enabled", True) else 0, json.dumps(b.get("cfg") or {}), datetime.now().isoformat(timespec="seconds")))
+            return self.send_json(200, {"ok": True, "id": cur.lastrowid})
+        if path == "/api/agents":
+            if u["role"] != "admin":
+                return self.send_json(403, {"error": "Faqat administrator"})
+            name = str(b.get("name", "")).strip()[:60]
+            if not name:
+                return self.send_json(400, {"error": "Agent nomini kiriting (masalan: Chilonzor kompyuteri)"})
+            k = "tva_" + secrets.token_urlsafe(24)
+            with _db_lock, db() as con:
+                cur = con.execute("INSERT INTO agents(name, key_hash, created) VALUES(?,?,?)",
+                                  (name, key_hash(k), datetime.now().isoformat(timespec="seconds")))
+            return self.send_json(200, {"ok": True, "id": cur.lastrowid, "key": k})
         if path == "/api/hist":
             day, skey, agg = str(b["day"])[:10], str(b["skey"])[:120], b["agg"]
             with _db_lock, db() as con:
@@ -458,6 +620,43 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {"ok": True})
         self.send_json(404, {"error": "Topilmadi"})
 
+    # ---------------------------------------------------------------- agent API
+    def agent_post(self, path, b):
+        a = self.agent()
+        if not a:
+            return
+        now = time.time()
+        with _db_lock, db() as con:
+            con.execute("UPDATE agents SET last_seen=?, info=COALESCE(?, info) WHERE id=?",
+                        (now, json.dumps(b.get("info")) if path == "/api/agent/report" and b.get("info") else None, a["id"]))
+            mine = {r["id"]: dict(r) for r in con.execute("SELECT id, name, store, status FROM cameras WHERE agent_id=?", (a["id"],))}
+            if path == "/api/agent/report":
+                for c in b.get("cameras", [])[:200]:
+                    cam = mine.get(int(c.get("id", 0)))
+                    if not cam:
+                        continue
+                    st = "ishlayapti" if c.get("status") == "ok" else "uzilgan"
+                    con.execute("UPDATE cameras SET status=?, status_msg=?, last_seen=?, live=? WHERE id=?",
+                                (st, str(c.get("msg") or "")[:200], now, json.dumps(c.get("live") or {}), cam["id"]))
+                    if st != cam["status"] and cam["status"] in ("ishlayapti", "uzilgan"):
+                        txt = f"{cam['store']} / {cam['name']}: " + ("kamera qayta ulandi" if st == "ishlayapti" else "kamera uzildi")
+                        cam_event(con, cam["id"], "ulandi" if st == "ishlayapti" else "uzildi", txt)
+                return self.send_json(200, {"ok": True})
+            if path == "/api/agent/hist":
+                agg = b["agg"]
+                con.execute("INSERT INTO hist VALUES(?,?,?,?,?) ON CONFLICT(day,skey) DO UPDATE SET agg=excluded.agg, "
+                            "store=excluded.store, updated=excluded.updated",
+                            (str(b["day"])[:10], "agent:" + str(b["skey"])[:100], str(agg.get("store", ""))[:60],
+                             json.dumps(agg, ensure_ascii=False), now))
+                return self.send_json(200, {"ok": True})
+            if path == "/api/agent/event":
+                cam = mine.get(int(b.get("camera_id", 0)))
+                if not cam:
+                    return self.send_json(400, {"error": "Kamera topilmadi"})
+                cam_event(con, cam["id"], str(b.get("kind", "signal"))[:30], f"{cam['store']} / {cam['name']}: {str(b.get('text', ''))[:300]}")
+                return self.send_json(200, {"ok": True})
+        self.send_json(404, {"error": "Topilmadi"})
+
     def login(self, name, pw):
         with db() as con:
             r = con.execute("SELECT id, username, role, pw FROM users WHERE username=?", (name,)).fetchone()
@@ -482,6 +681,23 @@ class Handler(BaseHTTPRequestHandler):
                 con.execute("INSERT INTO kv VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated=excluded.updated",
                             (store + ":" + key, json.dumps(b, ensure_ascii=False), time.time()))
             return self.send_json(200, {"ok": True})
+        if path.startswith("/api/cameras/"):
+            u = self.need(WRITE_ROLES)
+            if not u:
+                return
+            cid = int(path.rsplit("/", 1)[1])
+            with _db_lock, db() as con:
+                old = con.execute("SELECT * FROM cameras WHERE id=?", (cid,)).fetchone()
+                if not old:
+                    return self.send_json(404, {"error": "Kamera topilmadi"})
+                url = str(b.get("url", old["url"])).strip()[:500]
+                if "***" in url or (u["role"] != "admin" and url == mask_url(old["url"])):
+                    url = old["url"]  # yashirilgan parol o'zgarmagan bo'lsa, eskisi qoladi
+                con.execute("UPDATE cameras SET name=?, store=?, url=?, agent_id=?, enabled=?, cfg=? WHERE id=?",
+                            (str(b.get("name", old["name"])).strip()[:60] or old["name"], str(b.get("store", old["store"]))[:60],
+                             url, b.get("agent_id", old["agent_id"]) or None, 1 if b.get("enabled", old["enabled"]) else 0,
+                             json.dumps(b["cfg"]) if "cfg" in b else old["cfg"], cid))
+            return self.send_json(200, {"ok": True})
         if path == "/api/settings":
             if not self.need(("admin",)):
                 return
@@ -492,6 +708,9 @@ class Handler(BaseHTTPRequestHandler):
                     set_setting(k, max(1, min(3650, int(b[k]))))
             if b.get("regen_pos"):
                 set_setting("pos_key", secrets.token_urlsafe(24))
+            for k in ("tg_token", "tg_chat"):
+                if k in b:
+                    set_setting(k, str(b[k]).strip()[:200])
             prune()
             return self.send_json(200, {"ok": True})
         self.send_json(404, {"error": "Topilmadi"})
@@ -508,6 +727,25 @@ class Handler(BaseHTTPRequestHandler):
             with _db_lock, db() as con:
                 con.execute("DELETE FROM sessions WHERE user_id=?", (uid,))
                 con.execute("DELETE FROM users WHERE id=?", (uid,))
+            return self.send_json(200, {"ok": True})
+        if path.startswith("/api/cameras/"):
+            if not self.need(WRITE_ROLES):
+                return
+            cid = int(path.rsplit("/", 1)[1])
+            with _db_lock, db() as con:
+                con.execute("DELETE FROM cameras WHERE id=?", (cid,))
+            try:
+                os.remove(os.path.join(DATA, "snaps", f"{cid}.jpg"))
+            except OSError:
+                pass
+            return self.send_json(200, {"ok": True})
+        if path.startswith("/api/agents/"):
+            if not self.need(("admin",)):
+                return
+            aid = int(path.rsplit("/", 1)[1])
+            with _db_lock, db() as con:
+                con.execute("UPDATE cameras SET agent_id=NULL WHERE agent_id=?", (aid,))
+                con.execute("DELETE FROM agents WHERE id=?", (aid,))
             return self.send_json(200, {"ok": True})
         if path == "/api/hist":
             if not self.need(("admin",)):

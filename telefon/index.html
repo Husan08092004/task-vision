@@ -187,6 +187,19 @@ input[type=password],input[type=number],input[type=date]{font:inherit;font-size:
 .remote p{margin:0 0 6px}.remote code,.note code,#posInfo code{font-size:13px;background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 6px;border-radius:4px;overflow-wrap:anywhere}
 body[data-role=kuzatuvchi] .needw,body[data-role=kuzatuvchi] [data-zdel],body[data-role=kuzatuvchi] .qin,body[data-role=kuzatuvchi] #known button,body[data-role=kuzatuvchi] #btnReset,body[data-role=kuzatuvchi] #btnClearKnown,body[data-role=kuzatuvchi] #btnClearZones,body[data-role=kuzatuvchi] #btnClearHist,body[data-role=kuzatuvchi] #btnNewZone,body[data-role=kuzatuvchi] #addForm{display:none!important}
 body:not(.srv) .needsrv,body:not(.srv) .needadmin,body[data-role]:not([data-role=admin]) .needadmin{display:none!important}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.pill.on{background:rgba(18,161,80,.16);color:light-dark(#0b7a3b,#4fd38a)}.pill.off{background:rgba(229,22,29,.14);color:light-dark(#b8121a,#ff6b6b)}
+.camgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.camtile{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--vf)}
+.camtile img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0b0c0d}
+.camtile figcaption{background:var(--card);padding:8px 10px;font-size:13px}
+.agentkey{margin-top:12px;padding:12px;border:1px solid var(--acc);border-radius:10px;font-size:14px}.agentkey p{margin:0 0 8px}
+pre.cmd{background:#111214;color:#e9eaec;padding:10px 12px;border-radius:8px;font-size:13px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 8px}
+.authbox.wide{width:min(1040px,100%);max-height:92vh;overflow-y:auto}
+.edgrid{display:grid;gap:18px;margin-top:12px}@media(min-width:860px){.edgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+.cecanvas{width:100%;height:auto;display:block;border-radius:8px;cursor:crosshair;touch-action:none;background:#0b0c0d}
+.zrow{display:flex;gap:8px;align-items:center;margin-top:8px}.zrow input[type=text]{min-height:38px;flex:1 1 120px}.zrow button{min-height:34px;font-size:13px;padding:0 10px}
+button.mini{min-height:30px;font-size:13px;padding:0 10px}
 #tip{position:fixed;z-index:10;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:8px;white-space:nowrap}
 .setrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:12px 0;border-top:1px solid var(--line)}
 .setrow:first-of-type{border-top:0}
@@ -198,6 +211,7 @@ body:not(.srv) .needsrv,body:not(.srv) .needadmin,body[data-role]:not([data-role
     <div class="brand"><i></i><span>Task Vision</span></div>
     <button class="nav" data-page="panel"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Boshqaruv paneli</button>
     <button class="nav" data-page="kamera"><svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h3l1.5-2h6l1.5 2h3A1.5 1.5 0 0 1 21 7.5v11A1.5 1.5 0 0 1 19.5 20h-15A1.5 1.5 0 0 1 3 18.5z"/><circle cx="12" cy="13" r="3.5"/></svg>Jonli kamera</button>
+    <button class="nav" data-page="kameralar"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="8.5" height="7" rx="1.2"/><rect x="13" y="4" width="8.5" height="7" rx="1.2"/><rect x="2.5" y="13" width="8.5" height="7" rx="1.2"/><rect x="13" y="13" width="8.5" height="7" rx="1.2"/></svg>Kameralar</button>
     <button class="nav" data-page="analitika"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analitika</button>
     <button class="nav" data-page="tarix"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 14h2M11 14h2M14.5 14h2M7.5 17.5h2M11 17.5h2"/></svg>Tarix</button>
     <button class="nav" data-page="savdo"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg>Savdo</button>
@@ -275,6 +289,25 @@ body:not(.srv) .needsrv,body:not(.srv) .needadmin,body[data-role]:not([data-role
           <div class="panel"><div class="ph"><h2>So'nggi hodisalar</h2><button class="link" data-go="hodisalar">Hammasi</button></div>
             <div class="scroll"><table><thead><tr><th>Vaqt</th><th>Hodisa</th><th>Odam</th><th>Jinsi</th></tr></thead><tbody class="logmini" data-n="10"></tbody></table></div></div>
         </aside>
+      </div>
+    </section>
+
+    <!-- KAMERALAR -->
+    <section class="page" id="p-kameralar" data-title="Kameralar" hidden>
+      <div class="panel" id="camNoSrv"><h2>Server rejimi kerak</h2><p class="sub">Ko'p kamerani markaziy boshqarish server orqali ishlaydi. Saytni <b>sayt.bat</b> orqali oching va login bilan kiring.</p></div>
+      <div id="camWrap" hidden>
+        <div class="kpis" id="camKpis"></div>
+        <div class="panel" style="margin-top:16px"><div class="ph"><h2>Kameralar</h2><button type="button" class="pri needw" id="btnAddCam" style="min-height:40px;font-size:14px">Kamera qo'shish</button></div>
+          <div class="scroll"><table><thead><tr><th>Kamera</th><th>Do'kon</th><th>Agent</th><th>Holat</th><th class="n">Hozir</th><th class="n">Bugun</th><th class="n">Kirdi</th><th class="n">Chiqdi</th><th class="n">Tezlik</th><th></th></tr></thead><tbody id="camTable"></tbody></table></div></div>
+        <div class="panel" style="margin-top:16px"><h2>Ko'rinish</h2><p class="sub">Har bir kameraning oxirgi kadri, har 30 soniyada yangilanadi. Video serverga yuborilmaydi.</p><div class="camgrid" id="camGrid"></div></div>
+        <div class="grid g-2">
+          <div class="panel needadmin"><h2>Agentlar</h2><p class="sub">Agent — kameralar turgan joydagi kompyuter. U o'sha joydagi kameralarni tahlil qilib, faqat raqamlarni bu serverga yuboradi.</p>
+            <div class="scroll"><table><thead><tr><th>Agent</th><th>Holat</th><th class="n">Kameralar</th><th class="n">Tezlik</th><th></th></tr></thead><tbody id="agentTable"></tbody></table></div>
+            <form id="agentForm" style="margin-top:12px"><label class="l" for="agentName">Yangi agent nomi</label><div class="row"><input type="text" id="agentName" autocomplete="off" placeholder="masalan: Chilonzor kompyuteri"><button type="submit" class="pri">Agent yaratish</button></div></form>
+            <div id="agentKey" class="agentkey" hidden></div></div>
+          <div class="panel"><h2>Kamera hodisalari</h2><p class="sub">Uzilish, qayta ulanish, xavfli zona</p>
+            <div class="scroll"><table><thead><tr><th>Vaqt</th><th>Hodisa</th><th>Tafsilot</th></tr></thead><tbody id="camEvents"></tbody></table></div></div>
+        </div>
       </div>
     </section>
 
@@ -478,6 +511,9 @@ body:not(.srv) .needsrv,body:not(.srv) .needadmin,body[data-role]:not([data-role
             <div class="row" style="margin-top:10px"><div style="flex:1"><label class="l" for="retDays">Saqlash muddati (kun)</label><input type="number" id="retDays" min="1" max="3650" class="sel" style="width:100%"></div>
               <div style="flex:1"><label class="l" for="faceDays">Yuz izlari (kun)</label><input type="number" id="faceDays" min="1" max="365" class="sel" style="width:100%"></div></div>
             <p class="note">Muddati o'tgan tarix, savdo va yuz izlari avtomatik o'chiriladi.</p>
+            <h2 style="margin-top:16px;font-size:15px">Server Telegram (kameralar)</h2><p class="note">Kamera yoki agent uzilganda va agent xavfli zonani ko'rganda server shu botga yozadi.</p>
+            <div class="row" style="margin-top:8px"><input type="password" id="srvTgToken" autocomplete="off" placeholder="bot tokeni" aria-label="Server Telegram bot tokeni"><input type="text" id="srvTgChat" autocomplete="off" placeholder="chat ID" aria-label="Server Telegram chat ID"><button type="button" id="srvTgSave">Saqlash</button></div>
+            <p class="note" id="srvTgNote"></p>
             <div class="foot"><button type="submit" class="pri">Saqlash</button></div><p class="note" id="srvNote"></p></form>
         </div>
         <div class="panel"><h2>Zaxira nusxa</h2><p class="sub">Sozlamalar, yuz bazasi, tarix va savdoni bitta faylga saqlash yoki boshqa kompyuterga ko'chirish</p>
@@ -506,6 +542,29 @@ body:not(.srv) .needsrv,body:not(.srv) .needadmin,body[data-role]:not([data-role
   <label class="l" for="aUser">Login</label><input type="text" id="aUser" autocomplete="username" style="width:100%">
   <label class="l" for="aPass" style="margin-top:10px">Parol</label><input type="password" id="aPass" autocomplete="current-password" style="width:100%">
   <button class="pri" type="submit" id="authBtn" style="width:100%;margin-top:16px">Kirish</button><p class="note err" id="authErr" role="alert"></p>
+</form></div>
+<div class="auth" id="camEd" hidden role="dialog" aria-modal="true" aria-labelledby="ceTitle"><form class="authbox wide" id="camEdForm">
+  <h2 id="ceTitle">Yangi kamera</h2>
+  <div class="edgrid">
+    <div>
+      <label class="l" for="ceName">Kamera nomi</label><input type="text" id="ceName" autocomplete="off" placeholder="masalan: Kirish eshigi" style="width:100%">
+      <label class="l" for="ceStore" style="margin-top:10px">Do'kon / joy</label><input type="text" id="ceStore" list="storeList" autocomplete="off" style="width:100%"><datalist id="storeList"></datalist>
+      <label class="l" for="ceUrl" style="margin-top:10px">Kamera manzili (RTSP yoki USB raqami)</label><input type="text" id="ceUrl" autocomplete="off" spellcheck="false" style="width:100%" placeholder="rtsp://admin:parol@192.168.1.64:554/...">
+      <div class="row" style="margin-top:6px;gap:6px"><span class="note" style="margin:0">Namuna:</span><button type="button" class="mini" data-tpl="hik">Hikvision</button><button type="button" class="mini" data-tpl="dahua">Dahua</button><button type="button" class="mini" data-tpl="usb">USB kamera</button></div>
+      <p class="note">IP manzil, login va parolni o'zingiznikiga almashtiring. Tahlil uchun kichik oqim (substream) yetarli va tezroq.</p>
+      <div class="row" style="margin-top:10px"><div style="flex:1 1 160px"><label class="l" for="ceAgent">Agent</label><select id="ceAgent" class="sel" style="width:100%"></select></div>
+        <div style="flex:0 1 110px"><label class="l" for="ceFps">Kadr/soniya</label><input type="number" id="ceFps" min="0.5" max="15" step="0.5" style="width:100%"></div></div>
+      <div class="row" style="margin-top:12px"><label class="chk"><input type="checkbox" id="ceEnabled"> Yoqilgan</label><label class="chk"><input type="checkbox" id="ceLineOn"> Kirdi/chiqdi chizig'i</label>
+        <select id="ceLineDir" class="sel" aria-label="Chiziq yo'nalishi"><option value="v">Tik chiziq</option><option value="h">Yotiq chiziq</option></select></div>
+    </div>
+    <div>
+      <div class="bar2" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Chizish"><button type="button" data-cemode="zone" aria-pressed="true">Zona chizish</button><button type="button" data-cemode="line" aria-pressed="false">Chiziq qo'yish</button></div></div>
+      <canvas id="ceCanvas" class="cecanvas" width="640" height="360"></canvas><p class="note" id="ceSnapNote"></p>
+      <div id="ceZoneList"></div>
+    </div>
+  </div>
+  <p class="note" id="ceNote"></p>
+  <div class="foot"><button type="submit" class="pri">Saqlash</button><button type="button" id="ceCancel">Bekor qilish</button><button type="button" id="ceDel" class="danger">Kamerani o'chirish</button></div>
 </form></div>
 <div class="auth" id="onb" hidden role="dialog" aria-modal="true" aria-labelledby="onbT"><div class="authbox">
   <p class="sub" id="onbN"></p><h2 id="onbT" style="font-size:24px;letter-spacing:-.02em"></h2><p id="onbX" style="margin:10px 0 0;line-height:1.6"></p>
@@ -656,11 +715,13 @@ function drawZonesOn(c, W, H, fs, lw) {
 
 // Chiziqdan o'tish va zona - yuz yoki tana uchun bir xil
 function crossAndZone(o, cx, cy, zx, zy, now) {
-  const pos = S.cfg.lineV ? cx : cy, L = S.cfg.line;
-  if (S.mode === 'line' && S.live && o.pos !== null && now - o.last < 2000) {
-    if (o.pos < L && pos >= L) { S.inIds.push(o); log('Kirdi', o); }
-    else if (o.pos >= L && pos < L) { S.outIds.push(o); log('Chiqdi', o); }
+  // odam chiziqning bir tomonidan ikkinchisiga aniq o'tganda sanaladi (chiziq atrofida 3% o'lik zona)
+  const pos = S.cfg.lineV ? cx : cy, L = S.cfg.line, side = pos < L - .03 ? -1 : pos > L + .03 ? 1 : 0;
+  if (o.pos === null || now - o.last > 4000) o.side = 0;
+  if (S.mode === 'line' && S.live && side && o.side && side !== o.side) {
+    if (side === 1) { S.inIds.push(o); log('Kirdi', o); } else { S.outIds.push(o); log('Chiqdi', o); }
   }
+  if (side) o.side = side;
   o.pos = pos; o.last = now;
   const z = S.cfg.zone, inside = zx >= z[0] && zx <= z[2] && zy >= z[1] && zy <= z[3];
   if (S.mode === 'zone' && inside && !o.inZone) { S.zoneIds.push(o); log('Zonaga kirdi', o); }
@@ -2085,6 +2146,166 @@ let onbSeen = false; try { onbSeen = !!localStorage.getItem('tv_onb'); } catch (
 srvBoot().then(() => { if (!onbSeen && $('auth').hidden) showOnb(0); loadAdmin(); });
 if (!SRV.on) loadSales().then(() => renderPages(true));
 
+
+// ================================================================ KAMERALAR (markaziy boshqaruv, agentlar orqali)
+let CAMS = {cameras: [], agents: [], events: [], now: 0}, camEdit = null, camGridT = -1;
+async function loadCams() { if (!SRV.on || !SRV.user) return; try { CAMS = await api('GET', '/api/cameras'); } catch (e) {} }
+setInterval(async () => { if (SRV.on && SRV.user && visible('kameralar')) { await loadCams(); renderCams(); } }, 10000);
+// agentlar yozgan tarix boshqaruv paneli, tarix va filiallarda ko'rinishi uchun
+setInterval(async () => { if (SRV.on && SRV.user) { try { HIST = await api('GET', '/api/hist?days=400'); renderPages(true); } catch (e) {} } }, 60000);
+document.addEventListener('click', async e => { if (e.target.closest('.nav[data-page="kameralar"]')) { await loadCams(); renderCams(true); } });
+
+const agoTxt = t => { if (!t) return 'hech qachon'; const s = Math.round(Date.now() / 1000 - t); return s < 60 ? `${s} s oldin` : s < 3600 ? `${Math.floor(s / 60)} daq oldin` : s < 86400 ? `${Math.floor(s / 3600)} soat oldin` : new Date(t * 1000).toLocaleDateString('uz-UZ'); };
+const camSt = c => !c.enabled ? ['wait', 'O\'chirilgan'] : c.status === 'ishlayapti' ? ['on', 'Ishlayapti'] : c.status === 'uzilgan' ? ['off', 'Uzilgan'] : ['wait', 'Kutilmoqda'];
+function renderCams(force) {
+  const box = $('camWrap');
+  if (!SRV.on || !SRV.user) { $('camNoSrv').hidden = false; box.hidden = true; return; }
+  $('camNoSrv').hidden = true; box.hidden = false;
+  const cs = CAMS.cameras, ag = Object.fromEntries(CAMS.agents.map(a => [a.id, a])), L = c => c.live || {};
+  const on = cs.filter(c => c.enabled && c.status === 'ishlayapti').length, off = cs.filter(c => c.enabled && c.status === 'uzilgan').length;
+  const agOn = CAMS.agents.filter(a => a.last_seen && Date.now() / 1000 - a.last_seen < 60).length;
+  $('camKpis').innerHTML = kpi('Kameralar', cs.length, `${new Set(cs.map(c => c.store)).size} ta joyda`) + kpi('Ishlayapti', on, off ? `${off} ta uzilgan` : 'hammasi joyida') +
+    kpi('Hozir kadrlarda', cs.reduce((a, c) => a + (c.status === 'ishlayapti' ? L(c).now || 0 : 0), 0), 'odam') +
+    kpi('Bugun', cs.reduce((a, c) => a + (L(c).n || 0), 0), 'har xil odam (barcha kameralar)') +
+    kpi('Kirdi / chiqdi', `${cs.reduce((a, c) => a + (L(c).in || 0), 0)} / ${cs.reduce((a, c) => a + (L(c).out || 0), 0)}`, 'chiziqli kameralar') +
+    kpi('Agentlar', `${agOn} / ${CAMS.agents.length}`, 'onlayn');
+  $('camTable').innerHTML = cs.length ? cs.map(c => { const [k, t] = camSt(c), l = L(c);
+    return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.store)}</td><td>${esc((ag[c.agent_id] || {}).name || '—')}</td>
+      <td><span class="pill ${k}" title="${esc(c.status_msg || '')}">${t}</span>${c.status_msg && k !== 'on' ? `<br><small style="color:var(--mut);white-space:normal">${esc(c.status_msg)}</small>` : ''}</td>
+      <td class="n">${c.status === 'ishlayapti' ? l.now ?? 0 : '—'}</td><td class="n">${l.n ?? '—'}</td><td class="n">${l.in ?? '—'}</td><td class="n">${l.out ?? '—'}</td><td class="n">${l.fps != null ? l.fps + '/s' : '—'}</td>
+      <td class="n"><button type="button" class="needw" data-camedit="${c.id}">Sozlash</button></td></tr>`; }).join('')
+    : '<tr><td colspan="10" style="color:var(--mut);white-space:normal">Hali kamera yo\'q. Avval pastda agent yarating, keyin "Kamera qo\'shish" tugmasini bosing.</td></tr>';
+  const gt = Math.floor(Date.now() / 30000);
+  if (force || gt !== camGridT) {
+    camGridT = gt;
+    const withSnap = cs.filter(c => c.has_snap);
+    $('camGrid').innerHTML = withSnap.length ? withSnap.map(c => { const [k, t] = camSt(c);
+      return `<figure class="camtile"><img src="/api/cameras/${c.id}/snap?t=${gt}" alt="${esc(c.name)} kamerasi kadri" loading="lazy"><figcaption><span class="pill ${k}">${t}</span> <b>${esc(c.name)}</b> · ${esc(c.store)}${c.status === 'ishlayapti' ? ` · ${(c.live || {}).now ?? 0} odam` : ''}</figcaption></figure>`; }).join('')
+      : emptyC('Agent ishga tushgach, har bir kameraning kadri shu yerda chiqadi (har 30 soniyada yangilanadi).');
+  }
+  $('agentTable').innerHTML = CAMS.agents.length ? CAMS.agents.map(a => { const online = a.last_seen && Date.now() / 1000 - a.last_seen < 60; let info = {}; try { info = JSON.parse(a.info || '{}') || {}; } catch (e) {}
+    return `<tr><td><b>${esc(a.name)}</b><br><small style="color:var(--mut)">${esc(info.host || '')}${info.device ? ' · ' + (info.device === 'cpu' ? 'protsessor' : 'videokarta') : ''}</small></td>
+      <td><span class="pill ${online ? 'on' : 'off'}">${online ? 'Onlayn' : 'Oflayn'}</span><br><small style="color:var(--mut)">${agoTxt(a.last_seen)}</small></td>
+      <td class="n">${cs.filter(c => c.agent_id === a.id).length}</td><td class="n">${info.fps != null ? info.fps + '/s' : '—'}</td>
+      <td class="n"><button type="button" data-agdel="${a.id}">O'chirish</button></td></tr>`; }).join('')
+    : '<tr><td colspan="5" style="color:var(--mut);white-space:normal">Hali agent yo\'q. Kameralar turgan joydagi har bir kompyuter uchun bittadan agent yarating.</td></tr>';
+  $('camEvents').innerHTML = CAMS.events.length ? CAMS.events.slice(0, 50).map(e => `<tr><td class="t">${new Date(e.t * 1000).toLocaleString('uz-UZ', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'})}</td><td><span class="pill ${e.kind === 'ulandi' ? 'on' : 'off'}">${esc(e.kind)}</span></td><td style="white-space:normal">${esc(e.text)}</td></tr>`).join('')
+    : '<tr><td colspan="3" style="color:var(--mut)">Hali hodisa yo\'q.</td></tr>';
+  const sel = $('ceAgent'); sel.innerHTML = '<option value="">— agent tanlanmagan —</option>' + CAMS.agents.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  $('storeList').innerHTML = [...new Set([storeName(), ...cs.map(c => c.store)])].map(s => `<option value="${esc(s)}">`).join('');
+}
+
+// ---- agentlar
+$('agentForm').onsubmit = async e => {
+  e.preventDefault(); const n = $('agentName').value.trim(), out = $('agentKey');
+  try {
+    const r = await api('POST', '/api/agents', {name: n}); $('agentName').value = '';
+    const host = (SRV.info.ips || [])[0] || location.hostname, srv = `${location.protocol}//${location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? host : location.hostname}:${location.port || (location.protocol === 'https:' ? 443 : 80)}`;
+    out.hidden = false;
+    out.innerHTML = `<p><b>Agent yaratildi. Kalitni hozir nusxalab oling: u qayta ko'rsatilmaydi.</b></p>
+      <p>Kalit: <code>${esc(r.key)}</code></p>
+      <p>Kameralar turgan kompyuterda (Task Vision papkasida) shu buyruqni ishga tushiring:</p>
+      <pre class="cmd">python agent.py --server ${esc(srv)} --key ${esc(r.key)}</pre>
+      <p class="note">Yoki <code>agent.bat</code> ni ochib, so'ralganda server manzili va kalitni kiriting. Boshqa shahardagi kompyuter uchun server manzili internet manzil bo'ladi (Sozlamalar → Masofadan kirish).</p>`;
+    await loadCams(); renderCams(true);
+  } catch (err) { out.hidden = false; out.textContent = err.message; }
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-agdel]'); if (!b) return;
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = tr('Ha, o\'chirish'); return; }
+  try { await api('DELETE', '/api/agents/' + b.dataset.agdel); await loadCams(); renderCams(true); } catch (err) { toast(err.message); }
+});
+
+// ---- kamera muharriri (nom, manzil, chiziq, zonalar kadr ustida)
+const URL_TPL = {
+  hik: 'rtsp://admin:PAROL@192.168.1.64:554/Streams/Channels/102',
+  dahua: 'rtsp://admin:PAROL@192.168.1.108:554/cam/realmonitor?channel=1&subtype=1',
+  usb: '0'
+};
+document.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { $('ceUrl').value = URL_TPL[b.dataset.tpl]; $('ceUrl').focus(); });
+$('btnAddCam').onclick = () => openCam(null);
+document.addEventListener('click', e => { const b = e.target.closest('[data-camedit]'); if (b) openCam(CAMS.cameras.find(c => c.id === +b.dataset.camedit)); });
+let ceImg = null, ceMode = 'zone', ceDrag = null;
+function openCam(c) {
+  camEdit = c ? JSON.parse(JSON.stringify(c)) : {id: 0, name: '', store: storeName(), url: '', agent_id: (CAMS.agents[0] || {}).id || null, enabled: 1, cfg: {}};
+  const cfg = camEdit.cfg; cfg.fps = cfg.fps || 3; cfg.line = Object.assign({on: false, vertical: true, pos: .5}, cfg.line || {}); cfg.zones = cfg.zones || [];
+  $('ceTitle').textContent = c ? 'Kamerani sozlash' : 'Yangi kamera';
+  $('ceName').value = camEdit.name; $('ceStore').value = camEdit.store; $('ceUrl').value = camEdit.url; $('ceAgent').value = camEdit.agent_id || '';
+  $('ceEnabled').checked = !!camEdit.enabled; $('ceFps').value = cfg.fps; $('ceLineOn').checked = cfg.line.on; $('ceLineDir').value = cfg.line.vertical ? 'v' : 'h';
+  $('ceDel').hidden = !c; $('ceDel').textContent = tr('Kamerani o\'chirish'); delete $('ceDel').dataset.sure; $('ceNote').textContent = '';
+  ceImg = null; $('ceSnapNote').textContent = c ? 'Kadr yuklanmoqda…' : 'Kamera saqlanib, agent ishga tushgandan keyin shu yerda kadr chiqadi va unda zona/chiziq chizasiz.';
+  if (c && c.has_snap) { const im = new Image(); im.onload = () => { ceImg = im; $('ceSnapNote').textContent = ''; ceDraw(); }; im.onerror = () => { $('ceSnapNote').textContent = 'Kadr hali yo\'q.'; ceDraw(); }; im.src = `/api/cameras/${c.id}/snap?t=${Date.now()}`; }
+  else if (c) $('ceSnapNote').textContent = 'Kadr hali yo\'q: agent bu kameradan tasvir olgandan keyin chiqadi.';
+  $('camEd').hidden = false; ceZones(); ceDraw(); $('ceName').focus();
+}
+function ceZones() {
+  const z = camEdit.cfg.zones;
+  $('ceZoneList').innerHTML = z.length ? z.map((q, i) => `<div class="zrow"><input type="text" value="${esc(q.name)}" data-zn="${i}" aria-label="Zona nomi"><label class="chk"><input type="checkbox" data-zd="${i}" ${q.danger ? 'checked' : ''}> Xavfli</label><button type="button" data-zx="${i}">O'chirish</button></div>`).join('')
+    : '<p class="note">Zona yo\'q. Kadr ustida sichqoncha bilan to\'rtburchak torting.</p>';
+}
+$('ceZoneList').addEventListener('input', e => { const i = e.target.dataset.zn; if (i !== undefined) { camEdit.cfg.zones[+i].name = e.target.value.slice(0, 40); ceDraw(); } });
+$('ceZoneList').addEventListener('change', e => { const i = e.target.dataset.zd; if (i !== undefined) { camEdit.cfg.zones[+i].danger = e.target.checked; ceDraw(); } });
+$('ceZoneList').addEventListener('click', e => { const i = e.target.dataset.zx; if (i !== undefined) { camEdit.cfg.zones.splice(+i, 1); ceZones(); ceDraw(); } });
+document.querySelectorAll('[data-cemode]').forEach(b => b.onclick = () => { ceMode = b.dataset.cemode; document.querySelectorAll('[data-cemode]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+['ceLineOn', 'ceLineDir'].forEach(id => $(id).onchange = () => { camEdit.cfg.line.on = $('ceLineOn').checked; camEdit.cfg.line.vertical = $('ceLineDir').value === 'v'; ceDraw(); });
+function ceDraw() {
+  const c = $('ceCanvas'), W = ceImg ? ceImg.naturalWidth : 640, H = ceImg ? ceImg.naturalHeight : 360; c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.fillStyle = '#0b0c0d'; x.fillRect(0, 0, W, H); if (ceImg) x.drawImage(ceImg, 0, 0, W, H);
+  const lw = Math.max(2, W / 300), fs = Math.max(13, W / 45); x.font = `600 ${fs}px Geist, system-ui, sans-serif`;
+  for (const z of camEdit.cfg.zones) { const [x1, y1, x2, y2] = z.z, col = z.danger ? '#e5161d' : '#ffffff';
+    x.fillStyle = z.danger ? 'rgba(229,22,29,.18)' : 'rgba(255,255,255,.1)'; x.fillRect(x1 * W, y1 * H, (x2 - x1) * W, (y2 - y1) * H);
+    x.lineWidth = lw; x.strokeStyle = col; x.strokeRect(x1 * W, y1 * H, (x2 - x1) * W, (y2 - y1) * H);
+    const tw = x.measureText(z.name).width + fs * .8; x.fillStyle = z.danger ? '#e5161d' : '#111214'; x.fillRect(x1 * W, y1 * H, tw, fs * 1.5); x.fillStyle = '#fff'; x.fillText(z.name, x1 * W + fs * .4, y1 * H + fs * 1.1); }
+  const L = camEdit.cfg.line;
+  if (L.on) { x.setLineDash([lw * 4, lw * 3]); x.lineWidth = lw * 1.5; x.strokeStyle = '#ff4f00'; x.beginPath();
+    if (L.vertical) { x.moveTo(L.pos * W, 0); x.lineTo(L.pos * W, H); } else { x.moveTo(0, L.pos * H); x.lineTo(W, L.pos * H); } x.stroke(); x.setLineDash([]);
+    x.fillStyle = '#ff4f00'; x.fillText(L.vertical ? 'chiqdi ←  → kirdi' : '↑ chiqdi / ↓ kirdi', L.vertical ? Math.min(W - fs * 9, L.pos * W + lw * 3) : fs * .5, L.vertical ? H - fs : L.pos * H - fs * .5); }
+  if (ceDrag) { const [x1, y1, x2, y2] = ceDrag.z; x.lineWidth = lw; x.strokeStyle = '#ff4f00'; x.strokeRect(x1 * W, y1 * H, (x2 - x1) * W, (y2 - y1) * H); }
+}
+const ceFrac = e => { const r = $('ceCanvas').getBoundingClientRect(), cl = v => Math.min(1, Math.max(0, v)); return [cl((e.clientX - r.left) / r.width), cl((e.clientY - r.top) / r.height)]; };
+$('ceCanvas').addEventListener('pointerdown', e => {
+  const [fx, fy] = ceFrac(e);
+  if (ceMode === 'line') { camEdit.cfg.line.on = true; $('ceLineOn').checked = true; camEdit.cfg.line.pos = camEdit.cfg.line.vertical ? fx : fy; ceDraw(); return; }
+  ceDrag = {x: fx, y: fy, z: [fx, fy, fx, fy]}; $('ceCanvas').setPointerCapture(e.pointerId);
+});
+$('ceCanvas').addEventListener('pointermove', e => { if (!ceDrag) return; const [fx, fy] = ceFrac(e), d = ceDrag; d.z = [Math.min(d.x, fx), Math.min(d.y, fy), Math.max(d.x, fx), Math.max(d.y, fy)]; ceDraw(); });
+$('ceCanvas').addEventListener('pointerup', () => { if (!ceDrag) return; const z = ceDrag.z; ceDrag = null;
+  if (z[2] - z[0] > .03 && z[3] - z[1] > .03) { camEdit.cfg.zones.push({name: 'Zona ' + (camEdit.cfg.zones.length + 1), z: z.map(v => Math.round(v * 1000) / 1000), danger: false}); ceZones(); }
+  ceDraw(); });
+$('camEdForm').onsubmit = async e => {
+  e.preventDefault(); const n = $('ceNote');
+  const body = {name: $('ceName').value.trim(), store: $('ceStore').value.trim() || storeName(), url: $('ceUrl').value.trim(), agent_id: +$('ceAgent').value || null,
+    enabled: $('ceEnabled').checked, cfg: Object.assign(camEdit.cfg, {fps: Math.max(.5, Math.min(15, +$('ceFps').value || 3))})};
+  if (!body.name || !body.url) { n.className = 'note err'; n.textContent = 'Kamera nomi va manzilini kiriting.'; return; }
+  if (!body.agent_id) { n.className = 'note err'; n.textContent = 'Agentni tanlang (avval "Agentlar" bo\'limida yarating).'; return; }
+  try { if (camEdit.id) await api('PUT', '/api/cameras/' + camEdit.id, body); else await api('POST', '/api/cameras', body);
+    $('camEd').hidden = true; await loadCams(); renderCams(true); toastOk('Saqlandi. Agent 1 daqiqa ichida yangi sozlamani oladi.'); }
+  catch (err) { n.className = 'note err'; n.textContent = err.message; }
+};
+$('ceDel').onclick = async () => { const b = $('ceDel');
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = tr('Ha, o\'chirish'); return; }
+  try { await api('DELETE', '/api/cameras/' + camEdit.id); $('camEd').hidden = true; await loadCams(); renderCams(true); } catch (err) { $('ceNote').textContent = err.message; } };
+$('ceCancel').onclick = () => { $('camEd').hidden = true; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('camEd').hidden) $('camEd').hidden = true; });
+function toastOk(t) { const el = $('toast'); el.style.background = '#12a150'; toast(t); setTimeout(() => el.style.background = '', 6500); }
+
+// ---- server Telegram (kamera uzilishi, agent signallari)
+const _loadAdmin0 = loadAdmin;
+loadAdmin = async function () { await _loadAdmin0(); if (!SRV.on || !SRV.user || SRV.user.role !== 'admin') return;
+  try { const st = await api('GET', '/api/settings'); $('srvTgChat').value = st.tg_chat || ''; $('srvTgNote').textContent = st.tg_set ? 'Bot tokeni saqlangan.' : 'Bot tokeni kiritilmagan.'; } catch (e) {} };
+$('srvTgSave').onclick = async () => { const body = {tg_chat: $('srvTgChat').value.trim()}; if ($('srvTgToken').value.trim()) body.tg_token = $('srvTgToken').value.trim();
+  try { await api('PUT', '/api/settings', body); $('srvTgToken').value = ''; $('srvTgNote').textContent = 'Saqlandi.'; } catch (err) { $('srvTgNote').textContent = err.message; } };
+
+for (const [u, r, e] of [['Kameralar', 'Камеры', 'Cameras'], ['Kamera qo\'shish', 'Добавить камеру', 'Add camera'], ['Agentlar', 'Агенты', 'Agents'], ['Kamera hodisalari', 'События камер', 'Camera events'],
+  ['Ko\'rinish', 'Вид', 'Appearance'], ['Agent yaratish', 'Создать агента', 'Create agent'], ['Sozlash', 'Настроить', 'Configure'], ['Ishlayapti', 'Работает', 'Online'], ['Uzilgan', 'Отключена', 'Offline'],
+  ['Kutilmoqda', 'Ожидание', 'Pending'], ['Onlayn', 'Онлайн', 'Online'], ['Oflayn', 'Офлайн', 'Offline'], ['Kamera', 'Камера', 'Camera'], ['Agent', 'Агент', 'Agent'], ['Hozir', 'Сейчас', 'Now'],
+  ['Tezlik', 'Скорость', 'Speed'], ['Kirdi / chiqdi', 'Вход / выход', 'In / out'], ['Zona chizish', 'Рисовать зону', 'Draw zone'], ['Chiziq qo\'yish', 'Поставить линию', 'Place line'],
+  ['Bekor qilish', 'Отмена', 'Cancel'], ['Kamerani o\'chirish', 'Удалить камеру', 'Delete camera'], ['Xavfli', 'Опасная', 'Danger'], ['Server Telegram (kameralar)', 'Telegram сервера (камеры)', 'Server Telegram (cameras)']]) { I18.ru.set(u, r); I18.en.set(u, e); }
+
+const _renderMore0 = renderMore; let camRT = 0;
+renderMore = function () { _renderMore0(); if (visible('kameralar') && Date.now() - camRT > 9000) { camRT = Date.now(); renderCams(); } };
+const _afterLogin0 = afterLogin;
+afterLogin = async function (u) { await _afterLogin0(u); await loadCams(); renderCams(true); };
 
 // ---- ishga tushirish
 setSize(S.cfg.size || 'm'); syncToggles(); setHint(); renderKnown();

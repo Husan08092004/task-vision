@@ -4,7 +4,7 @@ Kompyuter yoki telefon kamerasi orqali odamlarni sanash va do'kon tahlili.
 
 Barcha tahlil shu kompyuterning o'zida bajariladi. Video hech qayerga yuborilmaydi.
 
-## Ikki qism
+## Uch qism
 
 ### 1. Veb-panel (`telefon/` va `server.py`)
 Brauzerda ishlaydigan boshqaruv paneli:
@@ -32,7 +32,22 @@ python server.py
 Keyin brauzerda http://localhost:8000 ni oching. Birinchi kirishda administrator yaratiladi.
 Windows'da buning o'rniga `sayt.bat` faylini ikki marta bosish yetarli.
 
-### 2. Python dasturi (`vision.py`)
+### 2. Kamera agenti (`agent.py`): ko'p kamera va boshqa joylar
+Kameralar turgan har bir joydagi kompyuterda ishlaydi:
+
+- ko'p IP (RTSP) va USB kameralarni bir vaqtda tahlil qiladi;
+- odamlar soni, kirdi/chiqdi, zonalar, xavfli zona va transportni hisoblaydi;
+- natijani markaziy serverga yuboradi.
+
+Kameralar saytdagi **Kameralar** sahifasida qo'shiladi va sozlanadi.
+
+```
+python agent.py --server http://SERVER_IP:8000 --key tva_XXXX
+```
+
+To'liq yo'riqnoma: [ULANISH.md](ULANISH.md)
+
+### 3. Python dasturi (`vision.py`)
 OpenCV oynasida ishlaydigan dastur. U YOLO modeli bilan odamlarni aniqlaydi va quyidagilarni qiladi:
 
 - odam sanash;
