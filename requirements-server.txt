@@ -1,0 +1,2 @@
+# Faqat server (server.py) uchun. Kamera tahlili agent kompyuterlarida bo'ladi (requirements.txt).
+anthropic>=2.0

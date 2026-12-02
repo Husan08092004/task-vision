@@ -260,6 +260,18 @@ class Handler(BaseHTTPRequestHandler):
             print("%s - %s" % (self.address_string(), fmt % args))
 
     # -- yordamchilar
+    def client_ip(self):
+        """nginx orqasida haqiqiy mijoz manzili (faqat mahalliy proksidan kelsa ishoniladi)."""
+        ip = self.client_address[0]
+        fwd = self.headers.get("X-Forwarded-For", "")
+        if ip in ("127.0.0.1", "::1") and fwd:
+            return fwd.split(",")[-1].strip()[:64]
+        return ip
+
+    def cookie_flags(self):
+        https = self.headers.get("X-Forwarded-Proto", "") == "https" and self.client_address[0] in ("127.0.0.1", "::1")
+        return "; HttpOnly; SameSite=Strict" + ("; Secure" if https else "")
+
     def send_json(self, code, obj, extra=None):
         body = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code)
@@ -485,7 +497,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------------------------------------------------------------- POST
     def api_post(self, path, q, b):
-        ip = self.client_address[0]
+        ip = self.client_ip()
         if path == "/api/setup":
             with _db_lock, db() as con:
                 if con.execute("SELECT COUNT(*) FROM users").fetchone()[0]:
@@ -507,7 +519,7 @@ class Handler(BaseHTTPRequestHandler):
             if c.get("tv_sess"):
                 with _db_lock, db() as con:
                     con.execute("DELETE FROM sessions WHERE token=?", (c["tv_sess"].value,))
-            return self.send_json(200, {"ok": True}, {"Set-Cookie": "tv_sess=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict"})
+            return self.send_json(200, {"ok": True}, {"Set-Cookie": "tv_sess=; Path=/; Max-Age=0" + self.cookie_flags()})
         if path == "/api/pos":
             # Kassa dasturi uchun: X-API-Key sarlavhasi bilan
             if not hmac.compare_digest(self.headers.get("X-API-Key", ""), setting("pos_key", "")):
@@ -666,7 +678,7 @@ class Handler(BaseHTTPRequestHandler):
         with _db_lock, db() as con:
             con.execute("INSERT INTO sessions VALUES(?,?,?)", (tok, r["id"], time.time() + SESSION_DAYS * 86400))
         return self.send_json(200, {"user": {"id": r["id"], "username": r["username"], "role": r["role"]}},
-                              {"Set-Cookie": f"tv_sess={tok}; Path=/; Max-Age={SESSION_DAYS * 86400}; HttpOnly; SameSite=Strict"})
+                              {"Set-Cookie": f"tv_sess={tok}; Path=/; Max-Age={SESSION_DAYS * 86400}" + self.cookie_flags()})
 
     # ---------------------------------------------------------------- PUT
     def api_put(self, path, q, b):
