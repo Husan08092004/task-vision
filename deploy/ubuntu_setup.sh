@@ -95,13 +95,29 @@ if [ -n "$DOMAIN" ]; then
   apt-get install -y -q certbot python3-certbot-nginx
   certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --register-unsafely-without-email --redirect \
     || echo "DIQQAT: sertifikat olinmadi. Domen DNS'i shu server IP manziliga yo'naltirilganini tekshiring va skriptni qayta ishga tushiring."
+  # IP manzil orqali kirganlarni ham https domenga yo'naltiramiz
+  cat > /etc/nginx/sites-available/$SVC-ip <<EOF
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    return 301 https://$DOMAIN\$request_uri;
+}
+EOF
+  ln -sf /etc/nginx/sites-available/$SVC-ip /etc/nginx/sites-enabled/$SVC-ip
+  rm -f /etc/nginx/sites-enabled/default
+  nginx -t -q && systemctl reload nginx
+else
+  rm -f /etc/nginx/sites-enabled/$SVC-ip
+  nginx -t -q && systemctl reload nginx
 fi
 
 sleep 2
 if curl -fsS -m 5 http://127.0.0.1:8000/api/status >/dev/null; then
   IP=$(curl -fsS -m 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')
   echo
-  echo "Tayyor. Sayt: ${DOMAIN:+https://$DOMAIN}${DOMAIN:-http://$IP}"
+  if [ -n "$DOMAIN" ]; then SITE="https://$DOMAIN"; else SITE="http://$IP"; fi
+  echo "Tayyor. Sayt: $SITE"
   echo "Birinchi kirishda administrator yarating. Ma'lumotlar: $DATA"
   echo "Jurnal: journalctl -u $SVC -f"
 else
