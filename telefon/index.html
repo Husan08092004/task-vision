@@ -381,10 +381,12 @@ button.mini{min-height:30px;font-size:13px;padding:0 10px}
         <div>
           <form class="panel" id="addForm">
             <h2>Yuzni bazaga qo'shish</h2>
-            <p class="sub">Kamera yoqiq bo'lsin. Kadrdagi eng katta yuz saqlanadi.</p>
+            <p class="sub">Ikki usul: kamera oldida turib "Kameradan qo'shish", yoki odamning 2–3 ta suratini "Rasmdan qo'shish". Server rejimida yuz rasmi agentlarga ham yuboriladi, shunda ko'p kamerali joylarda ham taniladi.</p>
             <label class="l" for="name">Ism</label>
-            <div class="row"><input type="text" id="name" autocomplete="off" placeholder="masalan: Ali"><button type="submit">Bazaga qo'shish</button></div>
-            <p class="note" id="addNote">Aniqroq bo'lishi uchun bir odamni 2–3 marta har xil burchakdan qo'shing.</p>
+            <div class="row"><input type="text" id="name" autocomplete="off" placeholder="masalan: Ali"><label class="chk"><input type="checkbox" id="addStaff"> Xodim</label></div>
+            <div class="foot"><button type="submit" class="pri">Kameradan qo'shish</button><label class="btn" for="faceFiles">Rasmdan qo'shish</label></div>
+            <input type="file" id="faceFiles" accept="image/*" multiple hidden>
+            <p class="note" id="addNote">Aniqroq bo'lishi uchun bir odamni 2–3 marta har xil burchakdan qo'shing. Rasmda yuz aniq va to'g'ridan ko'rinsin.</p>
           </form>
           <div class="panel" style="margin-top:16px"><h2>Tanish odamlar</h2><p class="sub">Bu bazadagi odamlar ismi bilan taniladi</p><ul id="known"></ul></div>
         </div>
@@ -1101,15 +1103,40 @@ function renderReport() {
 }
 
 // ---- yuz bazasi
+let PEOPLE = {};
+async function loadPeople() {
+  if (typeof SRV === 'undefined' || !SRV.on || !SRV.user || SRV.user.role === 'kuzatuvchi') return;
+  try { PEOPLE = Object.fromEntries((await api('GET', '/api/people?store=' + encodeURIComponent(storeName()))).people.map(x => [x.name, x.imgs.length])); renderKnown(); } catch (e) {}
+}
+function faceCrop(src, b) {
+  const W = src.videoWidth || src.naturalWidth, H = src.videoHeight || src.naturalHeight, m = b.width * .6;
+  const x = Math.max(0, b.x - m), y = Math.max(0, b.y - m), w = Math.min(W - x, b.width + 2 * m), h = Math.min(H - y, b.height + 2 * m), k = Math.max(1, 320 / w);
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(src, x, y, w, h, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .9);
+}
+async function uploadFace(name, jpg) {
+  if (typeof SRV === 'undefined' || !SRV.on || !SRV.user) return false;
+  try { await api('POST', '/api/people/img', {store: storeName(), name, jpg}); return true; } catch (e) { return false; }
+}
+function knownPerson(name) {
+  let k = S.known.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!k) { k = {name, d: []}; S.known.push(k); }
+  if ($('addStaff').checked) k.staff = true;
+  return k;
+}
 function renderKnown() {
+  const srv = typeof SRV !== 'undefined' && SRV.on && SRV.user;
   $('known').innerHTML = S.known.length ? S.known.map((k, i) =>
-    `<li><span>${esc(k.name)} <small>${k.d.length} ta namuna${k.staff ? ' · xodim' : ''}</small></span><span class="row"><button data-staff="${i}" aria-pressed="${!!k.staff}">${k.staff ? 'Xodimlikdan olish' : 'Xodim deb belgilash'}</button><button data-i="${i}">O'chirish</button></span></li>`).join('')
+    `<li><span>${esc(k.name)} <small>${k.d.length} ta namuna${k.staff ? ' · xodim' : ''}${srv ? (PEOPLE[k.name] ? ` · agentlar uchun ${PEOPLE[k.name]} ta rasm` : ' · <b style="color:var(--red)">agentlar uchun rasm yo\'q</b>') : ''}</small></span><span class="row"><button data-staff="${i}" aria-pressed="${!!k.staff}">${k.staff ? 'Xodimlikdan olish' : 'Xodim deb belgilash'}</button><button data-i="${i}">O'chirish</button></span></li>`).join('')
     : '<li style="color:var(--mut)">Bazada hali hech kim yo\'q. Yuqoridagi formadan qo\'shing.</li>';
 }
 $('known').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.staff !== undefined) { const k = S.known[+b.dataset.staff]; k.staff = !k.staff; saveKnown(); renderKnown(); renderPages(true); return; }
-  if (b.dataset.sure) { S.known.splice(+b.dataset.i, 1); saveKnown(); renderKnown(); }
+  if (b.dataset.sure) {
+    const k = S.known[+b.dataset.i]; S.known.splice(+b.dataset.i, 1); saveKnown(); renderKnown();
+    if (typeof SRV !== 'undefined' && SRV.on && SRV.user) api('DELETE', `/api/people?store=${encodeURIComponent(storeName())}&name=${encodeURIComponent(k.name)}`).then(loadPeople).catch(() => {});
+  }
   else { b.dataset.sure = 1; b.textContent = 'Ha, o\'chirish'; }
 };
 $('addForm').onsubmit = e => {
@@ -1117,11 +1144,32 @@ $('addForm').onsubmit = e => {
   const name = $('name').value.trim(), note = $('addNote'); note.className = 'note err';
   if (!name) { note.textContent = 'Avval ismni yozing.'; return; }
   if (!S.last.length) { note.textContent = 'Kadrda yuz yo\'q. Kamerani yoqing (yuqoridagi tugma) va kameraga qarang, keyin qayta bosing.'; return; }
-  const o = S.last.reduce((a, b) => b.area > a.area ? b : a);
-  let k = S.known.find(x => x.name.toLowerCase() === name.toLowerCase());
-  if (!k) { k = {name, d: []}; S.known.push(k); }
+  const o = S.last.reduce((a, b) => b.area > a.area ? b : a), k = knownPerson(name);
   k.d.push(o.desc); o.p.name = k.name; saveKnown(); renderKnown(); render(); draw();
   note.className = 'note'; note.textContent = `${k.name} qo'shildi (${k.d.length} ta namuna).`; $('name').value = '';
+  if (S.src) uploadFace(k.name, faceCrop(S.src, o.box)).then(ok => { if (ok) { note.textContent += ' Yuz rasmi agentlarga yuborildi.'; loadPeople(); } });
+};
+$('faceFiles').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  const name = $('name').value.trim(), note = $('addNote'); note.className = 'note err';
+  if (!name) { note.textContent = 'Avval ismni yozing, keyin rasmlarni tanlang.'; return; }
+  if (!S.ready) { note.textContent = 'Modellar hali yuklanmoqda, biroz kuting.'; return; }
+  note.className = 'note'; note.textContent = 'Rasmlar tahlil qilinmoqda…';
+  const k = knownPerson(name); let ok = 0, bad = 0, sent = 0;
+  for (const f of files.slice(0, 10)) {
+    try {
+      const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
+      const ds = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({inputSize: 608, scoreThreshold: .4})).withFaceLandmarks(true).withFaceDescriptors();
+      if (!ds.length) { bad++; continue; }
+      const d = ds.reduce((a, b) => b.detection.box.area > a.detection.box.area ? b : a);
+      k.d.push(Array.from(d.descriptor)); ok++;
+      if (await uploadFace(k.name, faceCrop(img, d.detection.box))) sent++;
+    } catch (err) { bad++; }
+  }
+  saveKnown(); renderKnown(); loadPeople();
+  note.className = ok ? 'note' : 'note err';
+  note.textContent = ok ? `${k.name}: ${ok} ta rasmdan yuz qo'shildi${bad ? `, ${bad} tasida yuz topilmadi` : ''}.${sent ? ' Agentlarga ham yuborildi.' : ''}` : 'Rasmlarda yuz topilmadi. Yuz aniq va to\'g\'ridan ko\'ringan rasm tanlang.';
+  if (ok) $('name').value = '';
 };
 function twoClick(btn, label, fn) {
   let sure = false;
@@ -2305,7 +2353,7 @@ for (const [u, r, e] of [['Kameralar', 'Камеры', 'Cameras'], ['Kamera qo\'
 const _renderMore0 = renderMore; let camRT = 0;
 renderMore = function () { _renderMore0(); if (visible('kameralar') && Date.now() - camRT > 9000) { camRT = Date.now(); renderCams(); } };
 const _afterLogin0 = afterLogin;
-afterLogin = async function (u) { await _afterLogin0(u); await loadCams(); renderCams(true); };
+afterLogin = async function (u) { await _afterLogin0(u); await loadCams(); renderCams(true); loadPeople(); };
 
 // ---- ishga tushirish
 setSize(S.cfg.size || 'm'); syncToggles(); setHint(); renderKnown();

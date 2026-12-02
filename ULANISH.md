@@ -81,7 +81,26 @@ Tahlil uchun kamera **kichik oqimini** (substream) ishlatish yetarli. U tezroq i
 
 Manzilni avval VLC dasturida tekshirib ko'ring: **Media → Tarmoq oqimini ochish**.
 
-## 4. Qancha kamera tortadi (taxminan)
+## 4. Xodimlar va yuz tanish
+
+Agent bazaga qo'shilgan odamlarni (xodimlar va doimiy mijozlarni) yuzidan taniydi.
+
+1. Saytda **Odamlar** sahifasiga o'ting va ismni yozing. Xodim bo'lsa, **Xodim** belgisini qo'ying.
+2. Yuzni ikki usulda qo'shasiz:
+   - **Kameradan qo'shish:** odam kompyuter kamerasiga qarab turadi va tugma bosiladi. Buni 2–3 marta qiling.
+   - **Rasmdan qo'shish:** odamning 2–3 ta suratini tanlaysiz. Surat telefonda olingan bo'lsa ham bo'ladi, faqat yuz aniq va to'g'ridan ko'rinsin.
+3. Ro'yxatda ism yonida "agentlar uchun N ta rasm" yozuvi chiqishi kerak. Agentlar yangi odamni 1 daqiqa ichida oladi.
+
+Bunda nima bo'ladi:
+
+- **Xodim tanilsa:** u mijozlar sonidan chiqariladi, **Xodimlar** sahifasiga davomati (kelgan va oxirgi ko'rilgan vaqti) yoziladi. Kamera kadrida esa ismi "(xodim)" belgisi bilan chiqadi.
+- **Bazada yo'q odam:** u oddiy mijoz sifatida sanaladi.
+- **Rasmlar qayerda turadi:** yuz rasmlari faqat serverda saqlanadi. Ularni administrator, menejer va o'sha do'konning agenti ko'ra oladi, kuzatuvchi rolidagi foydalanuvchi esa ko'ra olmaydi.
+
+Yuz tanish uchun kamera yuzni ko'rishi kerak. Eshik yoki kirish yo'lagiga, yuz balandligiga qaratilgan kamera eng yaxshi natija beradi. Shiftdagi, tepadan qaragan kamera yuzni yomon ko'radi: u faqat sanaydi, tanimaydi.
+Agentda yuz tanishni o'chirish uchun ishga tushirishda `--no-face` qo'shing.
+
+## 5. Qancha kamera tortadi (taxminan)
 
 | Agent kompyuteri | Kadr/soniya = 3 bo'lganda |
 |---|---|
@@ -92,7 +111,7 @@ Manzilni avval VLC dasturida tekshirib ko'ring: **Media → Tarmoq oqimini ochis
 Kamera ko'p bo'lsa, bir nechta agent kompyuterni ishlating. Ularning hammasi bitta serverga yozadi.
 "Agentlar" jadvalidagi **Tezlik** ustuni haqiqiy ko'rsatkichni beradi. U kameralar soni × kadr/soniyaga yaqin bo'lsa, kompyuter yetarli.
 
-## 5. Muammolar
+## 6. Muammolar
 
 | Belgi | Nima qilish kerak |
 |---|---|

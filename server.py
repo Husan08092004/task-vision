@@ -70,8 +70,10 @@ def init_db():
             agent_id INTEGER, enabled INTEGER NOT NULL DEFAULT 1, cfg TEXT NOT NULL DEFAULT '{}', status TEXT DEFAULT 'kutilmoqda',
             status_msg TEXT, last_seen REAL, live TEXT, created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS cam_events(id INTEGER PRIMARY KEY, t REAL NOT NULL, camera_id INTEGER, kind TEXT NOT NULL, text TEXT);
+        CREATE TABLE IF NOT EXISTS people_img(id INTEGER PRIMARY KEY, store TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL);
         """)
         os.makedirs(os.path.join(DATA, "snaps"), exist_ok=True)
+        os.makedirs(os.path.join(DATA, "people"), exist_ok=True)
         if not con.execute("SELECT 1 FROM settings WHERE key='pos_key'").fetchone():
             con.execute("INSERT INTO settings VALUES('pos_key', ?)", (secrets.token_urlsafe(24),))
         for k, v in (("retention_days", "90"), ("faces_days", "14")):
@@ -166,6 +168,37 @@ def mask_url(url):
 
 def key_hash(k):
     return hashlib.sha256(k.encode()).hexdigest()
+
+
+def people_list(stores=None):
+    """Bazadagi odamlar: ism, xodimmi, yuz rasmlari (agent tanishi uchun)."""
+    out = {}
+    with db() as con:
+        rows = con.execute("SELECT id, store, name FROM people_img ORDER BY id").fetchall()
+        known = {r["key"].split(":", 1)[0]: json.loads(r["value"]) for r in con.execute("SELECT key, value FROM kv WHERE key LIKE '%:known'")}
+    for r in rows:
+        if stores is not None and r["store"] not in stores:
+            continue
+        p = out.setdefault((r["store"], r["name"]), {"store": r["store"], "name": r["name"], "staff": False, "imgs": []})
+        p["imgs"].append(r["id"])
+    for (st, nm), p in out.items():
+        p["staff"] = any(k.get("name") == nm and k.get("staff") for k in known.get(st, []))
+    return list(out.values())
+
+
+def send_file(handler, path, ctype):
+    if not os.path.exists(path):
+        handler.send_response(404)
+        handler.end_headers()
+        return
+    with open(path, "rb") as f:
+        data = f.read()
+    handler.send_response(200)
+    handler.send_header("Content-Type", ctype)
+    handler.send_header("Content-Length", str(len(data)))
+    handler.send_header("Cache-Control", "no-store")
+    handler.end_headers()
+    handler.wfile.write(data)
 
 
 # ---------------------------------------------------------------- parollar
@@ -415,6 +448,20 @@ class Handler(BaseHTTPRequestHandler):
                 rows = con.execute("SELECT id, name, store, url, enabled, cfg FROM cameras WHERE agent_id=?", (a["id"],)).fetchall()
             cams = [dict(r, cfg=json.loads(r["cfg"] or "{}")) for r in rows]
             return self.send_json(200, {"agent": a, "cameras": cams})
+        if path in ("/api/agent/people",) or path.startswith("/api/agent/people/img/"):
+            a = self.agent()
+            if not a:
+                return
+            with db() as con:
+                stores = {r["store"] for r in con.execute("SELECT store FROM cameras WHERE agent_id=?", (a["id"],))}
+            if path == "/api/agent/people":
+                return self.send_json(200, {"people": people_list(stores)})
+            iid = int(path.rsplit("/", 1)[1])
+            with db() as con:
+                r = con.execute("SELECT store FROM people_img WHERE id=?", (iid,)).fetchone()
+            if not r or r["store"] not in stores:
+                return self.send_json(404, {"error": "Topilmadi"})
+            return send_file(self, os.path.join(DATA, "people", f"{iid}.jpg"), "image/jpeg")
         u = self.need()
         if not u:
             return
@@ -431,6 +478,15 @@ class Handler(BaseHTTPRequestHandler):
                 if not admin:
                     c["url"] = mask_url(c["url"])
             return self.send_json(200, {"cameras": cams, "agents": agents, "events": evs, "now": time.time()})
+        if path == "/api/people":
+            if u["role"] not in WRITE_ROLES:
+                return self.send_json(403, {"error": "Ruxsat yo'q"})
+            store = (q.get("store") or [""])[0][:60]
+            return self.send_json(200, {"people": people_list({store} if store else None)})
+        if path.startswith("/api/people/img/"):
+            if u["role"] not in WRITE_ROLES:
+                return self.send_json(403, {"error": "Ruxsat yo'q"})
+            return send_file(self, os.path.join(DATA, "people", f"{int(path.rsplit('/', 1)[1])}.jpg"), "image/jpeg")
         if path.startswith("/api/cameras/") and path.endswith("/snap"):
             cid = int(path.split("/")[3])
             fp = os.path.join(DATA, "snaps", f"{cid}.jpg")
@@ -488,8 +544,16 @@ class Handler(BaseHTTPRequestHandler):
                 return
             out = {"version": 1, "created": datetime.now().isoformat(timespec="seconds")}
             with db() as con:
-                for t in ("users", "kv", "hist", "faces", "sales"):
+                for t in ("users", "kv", "hist", "faces", "sales", "people_img"):
                     out[t] = [dict(r) for r in con.execute(f"SELECT * FROM {t}")]
+            import base64
+            out["people_files"] = {}
+            for r in out["people_img"]:
+                fp = os.path.join(DATA, "people", f"{r['id']}.jpg")
+                if os.path.exists(fp):
+                    with open(fp, "rb") as f:
+                        out["people_files"][str(r["id"])] = base64.b64encode(f.read()).decode()
+            with db() as con:
                 out["settings"] = [dict(r) for r in con.execute("SELECT * FROM settings WHERE key != 'ai_key'")]
             name = "taskvision_zaxira_" + datetime.now().strftime("%Y%m%d_%H%M") + ".json"
             return self.send_json(200, out, {"Content-Disposition": f'attachment; filename="{name}"'})
@@ -552,6 +616,26 @@ class Handler(BaseHTTPRequestHandler):
                 cur = con.execute("INSERT INTO cameras(name, store, url, agent_id, enabled, cfg, created) VALUES(?,?,?,?,?,?,?)",
                                   (name, str(b.get("store") or "Asosiy do'kon")[:60], url, b.get("agent_id") or None,
                                    1 if b.get("enabled", True) else 0, json.dumps(b.get("cfg") or {}), datetime.now().isoformat(timespec="seconds")))
+            return self.send_json(200, {"ok": True, "id": cur.lastrowid})
+        if path == "/api/people/img":
+            if u["role"] not in WRITE_ROLES:
+                return self.send_json(403, {"error": "Ruxsat yo'q"})
+            import base64
+            name, store = str(b.get("name", "")).strip()[:60], str(b.get("store") or "Asosiy do'kon")[:60]
+            raw = str(b.get("jpg", "")).split(",", 1)[-1]
+            try:
+                data = base64.b64decode(raw, validate=True)
+            except ValueError:
+                return self.send_json(400, {"error": "Rasm noto'g'ri"})
+            if not name or not data.startswith(b"\xff\xd8") or len(data) > 2 * 1024 * 1024:
+                return self.send_json(400, {"error": "Ism va JPEG rasm (2 MB gacha) kerak"})
+            with _db_lock, db() as con:
+                if con.execute("SELECT COUNT(*) FROM people_img WHERE store=? AND name=?", (store, name)).fetchone()[0] >= 10:
+                    return self.send_json(400, {"error": "Bir odamga 10 tagacha rasm"})
+                cur = con.execute("INSERT INTO people_img(store, name, created) VALUES(?,?,?)",
+                                  (store, name, datetime.now().isoformat(timespec="seconds")))
+            with open(os.path.join(DATA, "people", f"{cur.lastrowid}.jpg"), "wb") as f:
+                f.write(data)
             return self.send_json(200, {"ok": True, "id": cur.lastrowid})
         if path == "/api/agents":
             if u["role"] != "admin":
@@ -618,7 +702,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(403, {"error": "Faqat administrator"})
             cols = {"users": ("id", "username", "pw", "role", "created"), "kv": ("key", "value", "updated"),
                     "hist": ("day", "skey", "store", "agg", "updated"), "faces": ("day", "sid", "data"),
-                    "sales": ("day", "hour", "store", "receipts", "revenue"), "settings": ("key", "value")}
+                    "sales": ("day", "hour", "store", "receipts", "revenue"), "settings": ("key", "value"),
+                    "people_img": ("id", "store", "name", "created")}
+            import base64
+            for iid, b64 in (b.get("people_files") or {}).items():
+                with open(os.path.join(DATA, "people", f"{int(iid)}.jpg"), "wb") as f:
+                    f.write(base64.b64decode(b64))
             with _db_lock, db() as con:
                 for t, cs in cols.items():
                     if t not in b:
@@ -751,6 +840,19 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 pass
             return self.send_json(200, {"ok": True})
+        if path == "/api/people":
+            if not self.need(WRITE_ROLES):
+                return
+            store, name = (q.get("store") or [""])[0], (q.get("name") or [""])[0]
+            with _db_lock, db() as con:
+                ids = [r["id"] for r in con.execute("SELECT id FROM people_img WHERE store=? AND name=?", (store, name))]
+                con.execute("DELETE FROM people_img WHERE store=? AND name=?", (store, name))
+            for i in ids:
+                try:
+                    os.remove(os.path.join(DATA, "people", f"{i}.jpg"))
+                except OSError:
+                    pass
+            return self.send_json(200, {"ok": True, "n": len(ids)})
         if path.startswith("/api/agents/"):
             if not self.need(("admin",)):
                 return

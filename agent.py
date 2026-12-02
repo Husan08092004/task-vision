@@ -67,6 +67,86 @@ class Api:
     def post_jpeg(self, path, data):
         return self._req("POST", path, data, "image/jpeg")
 
+    def get_bytes(self, path):
+        req = urllib.request.Request(self.base + path, headers={"X-Agent-Key": self.key})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return r.read()
+
+
+# ---------------------------------------------------------------- yuz tanish (OpenCV YuNet + SFace)
+
+MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models")
+FACE_FILES = {
+    "face_detection_yunet_2023mar.onnx":
+        "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+    "face_recognition_sface_2021dec.onnx":
+        "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx",
+}
+FACE_THRESH = 0.363     # SFace uchun tavsiya etilgan o'xshashlik chegarasi (kosinus)
+FACE_VOTES = 2          # ism berish uchun kerakli mos kelishlar soni
+
+
+class FaceID:
+    """Saytda bazaga qo'shilgan odamlarning yuz rasmlarini serverdan olib, kameradagi yuzlar bilan solishtiradi."""
+
+    def __init__(self, api):
+        os.makedirs(MODEL_DIR, exist_ok=True)
+        for name, url in FACE_FILES.items():
+            p = os.path.join(MODEL_DIR, name)
+            if not os.path.exists(p):
+                log("Yuz modeli yuklanmoqda:", name)
+                urllib.request.urlretrieve(url, p + ".part")
+                os.replace(p + ".part", p)
+        self.api = api
+        self.det = cv2.FaceDetectorYN.create(os.path.join(MODEL_DIR, "face_detection_yunet_2023mar.onnx"), "", (320, 320), 0.7, 0.3, 50)
+        self.rec = cv2.FaceRecognizerSF.create(os.path.join(MODEL_DIR, "face_recognition_sface_2021dec.onnx"), "")
+        self.cache = {}    # rasm id -> yuz izi (yoki None, agar rasmda yuz topilmasa)
+        self.people = {}   # do'kon -> [(ism, xodimmi, [izlar])]
+        self.lock = threading.Lock()
+
+    def faces(self, img):
+        h, w = img.shape[:2]
+        with self.lock:
+            self.det.setInputSize((w, h))
+            _, f = self.det.detect(img)
+        return [] if f is None else list(f)
+
+    def feature(self, img, face):
+        with self.lock:
+            return self.rec.feature(self.rec.alignCrop(img, face)).copy()
+
+    def sync(self):
+        data = self.api.get("/api/agent/people")["people"]
+        people = {}
+        for p in data:
+            feats = []
+            for iid in p["imgs"]:
+                if iid not in self.cache:
+                    try:
+                        import numpy as np
+                        img = cv2.imdecode(np.frombuffer(self.api.get_bytes(f"/api/agent/people/img/{iid}"), np.uint8), cv2.IMREAD_COLOR)
+                        fs = self.faces(img) if img is not None else []
+                        self.cache[iid] = self.feature(img, max(fs, key=lambda f: f[2] * f[3])) if fs else None
+                    except Exception as e:  # noqa: BLE001
+                        log("Yuz rasmini olib bo'lmadi:", iid, e)
+                        continue
+                if self.cache[iid] is not None:
+                    feats.append(self.cache[iid])
+            if feats:
+                people.setdefault(p["store"], []).append((p["name"], bool(p["staff"]), feats))
+        self.people = people
+        return sum(len(v) for v in people.values())
+
+    def identify(self, store, feat):
+        best, bs, staff = None, 0.0, False
+        for name, st, feats in self.people.get(store, []):
+            for k in feats:
+                with self.lock:
+                    s = self.rec.match(feat, k, cv2.FaceRecognizerSF_FR_COSINE)
+                if s > bs:
+                    best, bs, staff = name, s, st
+        return (best, staff, bs) if bs >= FACE_THRESH else (None, False, bs)
+
 
 # ---------------------------------------------------------------- kameradan o'qish
 
@@ -165,8 +245,11 @@ class Tracker:
 # ---------------------------------------------------------------- bitta kamera holati
 
 class Camera:
+    fid = None  # FaceID (main() da o'rnatiladi)
+
     def __init__(self, c, api):
         self.api = api
+        self.frame_i = 0
         self.grab = None
         self.apply(c)
         self.reset_day()
@@ -194,6 +277,8 @@ class Camera:
         self.hours = [0] * 24
         self.zones = {}
         self.danger_last = {}
+        self.staff = {}    # xodim ismi -> [kelgan, oxirgi ko'rilgan] (ms)
+        self.known = {}    # tanilgan mijoz ismi -> necha marta
 
     def stop(self):
         if self.grab:
@@ -210,9 +295,12 @@ class Camera:
             for cls, xyxy in zip(res.boxes.cls.int().tolist(), res.boxes.xyxy.tolist()):
                 (people if cls == PERSON else vehs).append(xyxy + [cls])
         cur, new = self.people.update([p[:4] for p in people], w, h, now)
-        self.n += len(new)
-        for _ in new:
-            self.hours[datetime.now().hour] += 1
+        for t in new:
+            t["hour"] = datetime.now().hour
+            if not t.get("staff"):  # xodimlar mijozlar soniga qo'shilmaydi
+                self.n += 1
+                self.hours[t["hour"]] += 1
+        self.recognize(frame, cur, now)
         vcur, vnew = self.vehicles.update([v[:4] for v in vehs], w, h, now)
         for t in vnew:
             t["cls"] = next((x[4] for x in vehs if x[:4] == t["box"]), 2)
@@ -264,18 +352,65 @@ class Camera:
             self.last_snap = now
             self.snapshot(frame)
 
+    # -- yuz tanish: har bir odamning tanasi yuqori qismidan yuz qidiriladi
+    def recognize(self, frame, cur, now):
+        fid = Camera.fid
+        if fid is None or not fid.people.get(self.store):
+            return
+        self.frame_i += 1
+        H, W = frame.shape[:2]
+        for t in cur:
+            if t.get("name"):
+                if t.get("staff"):
+                    self.staff[t["name"]][1] = int(now * 1000)
+                continue
+            if t.get("ftries", 0) >= 60 or (self.frame_i + t["id"]) % 2:
+                continue
+            t["ftries"] = t.get("ftries", 0) + 1
+            x1, y1, x2, y2 = (int(max(0, v)) for v in t["box"])
+            crop = frame[y1:min(H, y1 + int((y2 - y1) * 0.6) + 1), x1:min(W, x2)]
+            if crop.shape[0] < 40 or crop.shape[1] < 30:
+                continue
+            if crop.shape[1] < 200:  # kichik (uzoqdagi) odamlarda yuzni kattalashtirib qidiramiz
+                k = 200 / crop.shape[1]
+                crop = cv2.resize(crop, None, fx=k, fy=k)
+            faces = fid.faces(crop)
+            if not faces:
+                continue
+            face = max(faces, key=lambda f: f[2] * f[3])
+            if face[2] < 24:
+                continue
+            name, staff, _ = fid.identify(self.store, fid.feature(crop, face))
+            if not name:
+                continue
+            v = t.setdefault("votes", {})
+            v[name] = v.get(name, 0) + 1
+            if v[name] >= FACE_VOTES:
+                t["name"], t["staff"] = name, staff
+                if staff:
+                    if t["id"]:  # allaqachon mijoz deb sanalgan bo'lsa, chiqaramiz
+                        self.n = max(0, self.n - 1)
+                        self.hours[t.get("hour", datetime.now().hour)] = max(0, self.hours[t.get("hour", datetime.now().hour)] - 1)
+                    s = self.staff.setdefault(name, [int(t["first"] * 1000), int(now * 1000)])
+                    s[0], s[1] = min(s[0], int(t["first"] * 1000)), int(now * 1000)
+                    log(f"[{self.name}] xodim tanildi: {name}")
+                else:
+                    self.known[name] = self.known.get(name, 0) + 1
+                    log(f"[{self.name}] tanildi: {name}")
+
     # -- serverga yuborish
     def live(self):
         return {"now": len(self.now_people), "n": self.n, "in": self.inc, "out": self.outc, "veh": self.veh,
-                "fps": round(len(self.proc_times) / 10, 1)}
+                "fps": round(len(self.proc_times) / 10, 1), "names": sorted({t["name"] for t in self.now_people if t.get("name")})}
 
     def agg(self):
         return {"store": self.store, "cam": self.name, "src": "agent", "n": self.n, "m": 0, "f": 0, "u": self.n,
                 "in": self.inc, "out": self.outc, "veh": self.veh, "ret": 0, "hours": self.hours,
-                "zones": {k: {"v": v["v"], "d": round(v["d"])} for k, v in self.zones.items()}, "staff": {}, "moods": {}}
+                "zones": {k: {"v": v["v"], "d": round(v["d"])} for k, v in self.zones.items()}, "staff": self.staff,
+                "known": self.known, "moods": {}}
 
     def push_hist(self):
-        if not (self.n or self.inc or self.outc or self.veh):
+        if not (self.n or self.inc or self.outc or self.veh or self.staff):
             return
         try:
             self.api.post("/api/agent/hist", {"day": self.day, "skey": f"{self.id}|{self.start}", "agg": self.agg()})
@@ -294,7 +429,14 @@ class Camera:
         h, w = img.shape[:2]
         for t in self.now_people:
             x1, y1, x2, y2 = map(int, t["box"])
-            cv2.rectangle(img, (x1, y1), (x2, y2), (0, 200, 80), max(2, w // 400))
+            col = (255, 140, 40) if t.get("staff") else (0, 200, 80)
+            cv2.rectangle(img, (x1, y1), (x2, y2), col, max(2, w // 400))
+            if t.get("name"):
+                label = t["name"] + (" (xodim)" if t.get("staff") else "")
+                fs = max(0.5, w / 1400)
+                (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, fs, 2)
+                cv2.rectangle(img, (x1, max(0, y1 - th - 10)), (x1 + tw + 8, y1), col, -1)
+                cv2.putText(img, label, (x1 + 4, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, fs, (255, 255, 255), 2)
         for t in self.now_veh:
             x1, y1, x2, y2 = map(int, t["box"])
             cv2.rectangle(img, (x1, y1), (x2, y2), (160, 160, 160), max(2, w // 400))
@@ -318,6 +460,7 @@ def main():
     ap.add_argument("--model", default="yolov8n.pt", help="YOLO modeli (yolov8n.pt tez, yolov8s.pt aniqroq)")
     ap.add_argument("--device", default="", help="cpu yoki 0 (NVIDIA videokarta). Bo'sh: avtomatik")
     ap.add_argument("--conf", type=float, default=0.4)
+    ap.add_argument("--no-face", action="store_true", help="Yuz tanishni o'chirish (faqat sanash)")
     args = ap.parse_args()
 
     api = Api(args.server, args.key)
@@ -339,6 +482,21 @@ def main():
             device = "cpu"
     log("Model yuklanmoqda:", args.model, "| qurilma:", "NVIDIA videokarta" if device != "cpu" else "protsessor")
     model = YOLO(args.model)
+
+    def sync_faces():
+        if Camera.fid is None:
+            return
+        try:
+            log(f"Yuz bazasi: {Camera.fid.sync()} kishi (rasmlari bor)")
+        except Exception as e:  # noqa: BLE001
+            log("Yuz bazasini olib bo'lmadi:", e)
+
+    if not args.no_face:
+        try:
+            Camera.fid = FaceID(api)
+        except Exception as e:  # noqa: BLE001
+            log("Yuz tanish o'chirildi:", e)
+    sync_faces()
 
     cams = {}
     running = [True]
@@ -409,6 +567,7 @@ def main():
                 sync(api.get("/api/agent/config"))
             except Exception as e:  # noqa: BLE001
                 log("Sozlamalarni olib bo'lmadi:", e)
+            sync_faces()
 
     log("To'xtatilmoqda, natijalar saqlanmoqda...")
     for c in cams.values():
